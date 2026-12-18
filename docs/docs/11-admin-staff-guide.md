@@ -39,7 +39,15 @@ Use **Add Measurement Unit** to create and select a new active unit in the curre
 
 ## Local development initialization
 
-For a disposable local database only, run `php artisan migrate:fresh`, then `php artisan db:seed`. The local-only bootstrap creates roles, permissions, the primary service, a local-only `Admin Tester` account, 11 Food Categories, 42 Food Items and four published Main Catering packages. Packages A–D require 4–7 distinct customer choices, including exactly one Rice and one Drink; they can be used immediately in the normal public inquiry flow. The untouched initial policy requires a 20% reservation payment. Rerunning the seed does not duplicate fixtures or overwrite the known Administrator password, an edited fixture, or an Administrator-managed Business Policy. Outside the local environment, provision the first Administrator with `php artisan app:create-admin`.
+For a disposable local database only, run `php artisan migrate:fresh`, then select the explicit profile that matches the work being tested:
+
+| Profile | Command | Contents |
+| --- | --- | --- |
+| Administrator | `php artisan db:seed --class=DevelopmentAdministratorSeeder` | Foundation plus `Admin Tester` only |
+| Administrator and Staff | `php artisan db:seed --class=DevelopmentAdministratorAndStaffSeeder` | Foundation plus `Admin Tester` and least-privileged `Staff Tester` |
+| Administrator, Staff and packages | `php artisan db:seed --class=DevelopmentAdministratorStaffAndPackagesSeeder` | The two accounts, 11 Food Categories, 42 Food Items and four published Main Catering packages |
+
+Plain `php artisan db:seed` is deliberately foundation-only: it creates roles, permissions, the primary service and the untouched 20% reservation-payment policy, but no known accounts or commercial fixtures. The full profile's Packages A–D require 4–7 distinct customer choices, including exactly one Rice and one Drink; they can be used immediately in the normal public inquiry flow. Rerunning a profile does not duplicate fixtures or overwrite a matching known account's password, an edited fixture, or an Administrator-managed Business Policy. Development profiles refuse staging and production environments; provision the first production Administrator with `php artisan app:create-admin`.
 
 ## Cancellation and refunds
 

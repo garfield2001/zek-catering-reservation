@@ -19,8 +19,16 @@ The owner's development database is `zek_reservation`; never refresh or migrate 
 1. Run `composer install` and `npm ci`.
 2. Copy `.env.example` to `.env`. Set DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME and DB_PASSWORD for your own PostgreSQL database. No credentials are committed.
 3. Run `php artisan key:generate`.
-4. For a fresh **local** database, run `php artisan migrate:fresh` and then `php artisan db:seed`. The local-only bootstrap creates roles, permissions, the primary Catering service, the `Admin Tester` development Administrator, 11 demo Food Categories, 42 demo Food Items, and four published, usable Main Catering packages. Package A–D have 4/5/6/7 food choices respectively, require exactly one Rice and one Drink, and offer all active demo Beef, Chicken, Pork, Dessert, Rice and Drink items. The untouched initial reservation-payment policy is 20%; Administrator-managed policy changes are never overwritten. Do not run either command against the owner's existing development database without separate authorization; see the transition decision below.
-5. Use the local-only fixture Administrator account only in the disposable local environment, then change or deactivate it if it will remain in use. Outside the local environment, use `php artisan app:create-admin` to create the first Administrator interactively.
+4. For a fresh **local** database, run `php artisan migrate:fresh`, then choose one explicit development profile below. Plain `php artisan db:seed` creates only the shared foundation: roles, permissions, the primary Catering service, and the untouched 20% reservation-payment policy. It never creates known accounts, catalog fixtures, or packages. Do not run either command against the owner's existing development database without separate authorization; see the transition decision below.
+
+   | Need | Command |
+   | --- | --- |
+   | Foundation plus Administrator | `php artisan db:seed --class=DevelopmentAdministratorSeeder` |
+   | Foundation plus Administrator and least-privileged Staff | `php artisan db:seed --class=DevelopmentAdministratorAndStaffSeeder` |
+   | Administrator, Staff, Food Catalog fixtures, and published Packages A–D | `php artisan db:seed --class=DevelopmentAdministratorStaffAndPackagesSeeder` |
+
+   The profiles are available only in local or testing environments. The full profile creates 11 demo Food Categories, 42 demo Food Items, and four usable Main Catering packages. Package A–D have 4/5/6/7 food choices respectively, require exactly one Rice and one Drink, and offer all active demo Beef, Chicken, Pork, Dessert, Rice and Drink items.
+5. Use the disposable local credentials only in a local/test database: Administrator `admin@g.c` / `admin123`; Staff `staff@g.c` / `staff123`. Rerunning a profile does not overwrite an existing matching account's password or access. Outside local/testing, use `php artisan app:create-admin` to create the first Administrator interactively.
 6. Start two terminals:
 
 ```sh

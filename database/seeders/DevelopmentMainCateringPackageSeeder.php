@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\DB;
 /** Usable, local-only Main Catering fixtures. Existing owner changes remain untouched. */
 class DevelopmentMainCateringPackageSeeder extends Seeder
 {
+    use Concerns\RestrictsDevelopmentSeeder;
+
     /** @var array<string, array{price: string, token: string, selections: int, description: string}> */
     private const PACKAGES = [
         'Package A' => ['price' => '380.00', 'token' => 'fb7d6a71-84cd-4ce0-9800-000000000001', 'selections' => 4, 'description' => 'A practical four-food catering menu for intimate celebrations and office gatherings.'],
@@ -31,6 +33,8 @@ class DevelopmentMainCateringPackageSeeder extends Seeder
 
     public function run(): void
     {
+        $this->assertDevelopmentOrTestingEnvironment();
+
         $actor = User::query()
             ->where('active', true)
             ->whereHas('roles', fn ($roles) => $roles->where('roles.id', Role::where('code', 'admin')->value('id')))

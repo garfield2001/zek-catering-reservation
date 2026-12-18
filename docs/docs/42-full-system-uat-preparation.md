@@ -69,7 +69,8 @@ For a newly created, disposable local database (never `zek_reservation`):
 2. Copy `.env.example` to ignored `.env`, configure the disposable local
    PostgreSQL connection, then run `php artisan key:generate`.
 3. Confirm the target database name in `.env`, then run
-   `php artisan migrate:fresh` and `php artisan db:seed`.
+   `php artisan migrate:fresh` and
+   `php artisan db:seed --class=DevelopmentAdministratorStaffAndPackagesSeeder`.
 4. Start Laravel with `php artisan serve` and Vite with `npm run dev`.
    Open `http://localhost:8000`.
 

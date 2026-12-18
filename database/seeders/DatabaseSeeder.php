@@ -60,17 +60,5 @@ class DatabaseSeeder extends Seeder
 
         $this->call(BusinessPolicyDefaultsSeeder::class);
 
-        if ($this->shouldSeedLocalDevelopmentData()) {
-            $this->call([
-                LocalDevelopmentAdministratorSeeder::class,
-                DevelopmentDemoSeeder::class,
-            ]);
-        }
-    }
-
-    private function shouldSeedLocalDevelopmentData(): bool
-    {
-        return app()->environment('local')
-            || (app()->environment('testing') && config('app.seed_local_development_data', false));
     }
 }

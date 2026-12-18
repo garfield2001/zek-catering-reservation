@@ -16,14 +16,18 @@ Only users authorized to view the catalog can obtain the unit list. Only users w
 
 ## Development fixtures
 
-On an explicitly local environment, `DatabaseSeeder` invokes the local bootstrap in dependency order: roles, permissions, the primary service, the current Business Policy default, the local Administrator, Food Catalog fixtures, then published Main Catering fixtures. The expected fresh local sequence is:
+`DatabaseSeeder` is the shared foundation only: roles, permissions, the primary service, and the current Business Policy default. It deliberately never creates development accounts, Food Catalog fixtures, or packages. After preparing a disposable local or testing database, choose the smallest explicit profile:
 
 ```powershell
 php artisan migrate:fresh
-php artisan db:seed
+php artisan db:seed --class=DevelopmentAdministratorSeeder
+# or:
+php artisan db:seed --class=DevelopmentAdministratorAndStaffSeeder
+# or:
+php artisan db:seed --class=DevelopmentAdministratorStaffAndPackagesSeeder
 ```
 
-It creates the known local-only development Administrator `Admin Tester`, followed by the approved 11 demo Food Categories and 42 active Food Items, plus four published Main Catering packages:
+The Administrator profile creates only the known active `Admin Tester` account. The Administrator-and-Staff profile adds a least-privileged `Staff Tester` account. The full profile adds the approved 11 demo Food Categories and 42 active Food Items, plus four published Main Catering packages:
 
 | Package   |  Per guest | Food choices | Minimum guests | Increment | Maximum |
 | --------- | ---------: | -----------: | -------------: | --------: | ------- |
@@ -38,7 +42,7 @@ The seeded initial `BusinessPolicy` converts only the untouched migration placeh
 
 The fixtures use stable technical codes for categories and Food Items, and immutable UUID creation tokens for packages. Rerunning the seeders finds records by those identities, does not duplicate them, and does not overwrite Administrator edits to an identified fixture. The local Administrator seeder never resets the known account password or changes an existing account's access; a conflicting inactive/non-Administrator account produces a clear error. A collision on an owned food/category code fails rather than changing an unrelated record. The seeders do not delete, deactivate, reprice, or otherwise modify unrelated or published commercial records.
 
-The automatic account and fixtures are permitted only when `APP_ENV=local`. Test coverage can opt in through the ignored `LOCAL_DEVELOPMENT_SEED_DATA` setting; it is not a production/staging permission. Non-local environments receive the baseline roles, permissions and primary service only. Use the secure `app:create-admin` command for first-Administrator provisioning outside local development.
+The explicit profiles are permitted only in `local` and `testing` environments. They refuse production and staging rather than relying on an opt-in environment setting. A plain `php artisan db:seed` remains suitable for the foundation in any environment but never provisions a known account. Use the secure `app:create-admin` command for first-Administrator provisioning outside local development.
 
 No database migration or ERD change is required: this increment is presentation and development-data work over the existing schema.
 
@@ -48,4 +52,4 @@ No database migration or ERD change is required: this increment is presentation 
 2. Add a unit, search for it, rename it while unused, deactivate/reactivate it, and delete it after confirming.
 3. Create or open an unsaved Add-on Service or Package Draft. In a measurement control use **Add Measurement Unit** and confirm it is selected. Open **Manage Measurement Units**, create a different active unit, close it, and confirm it is immediately selectable while the parent inputs and food selections remain intact.
 4. Reference a unit in an allowed package/service configuration. Reopen the manager: renaming and deletion are unavailable with an explanation; deactivation remains available.
-5. In a deliberately selected local environment, run the two commands above. Verify the local Administrator, 11 categories, 42 Food Items, and four published packages. Open each public package: choose exactly one Rice and one Drink, fill the remaining 2/3/4/5 distinct choices, and submit a test inquiry. Run `db:seed` a second time and confirm the counts do not grow or overwrite your test edit.
+5. In a deliberately selected local environment, run `migrate:fresh` and the full profile command above. Verify the local Administrator, Staff account, 11 categories, 42 Food Items, and four published packages. Open each public package: choose exactly one Rice and one Drink, fill the remaining 2/3/4/5 distinct choices, and submit a test inquiry. Run the same full-profile command a second time and confirm the counts do not grow or overwrite your test edit.

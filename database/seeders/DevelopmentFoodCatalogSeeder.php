@@ -9,6 +9,8 @@ use Illuminate\Database\Seeder;
 /** Explicit development fixtures; non-local DatabaseSeeder runs never call this. */
 class DevelopmentFoodCatalogSeeder extends Seeder
 {
+    use Concerns\RestrictsDevelopmentSeeder;
+
     /** @var array<string, list<string>> */
     private const CATALOG = [
         'Chicken' => ['Fried Chicken', 'Garlic Chicken', 'Chicken Adobo', 'Chicken Afritada', 'Chicken Curry'],
@@ -26,6 +28,8 @@ class DevelopmentFoodCatalogSeeder extends Seeder
 
     public function run(): void
     {
+        $this->assertDevelopmentOrTestingEnvironment();
+
         foreach (self::CATALOG as $categoryName => $foods) {
             $categoryCode = $this->code('category', $categoryName);
             $category = DishCategory::firstOrCreate(

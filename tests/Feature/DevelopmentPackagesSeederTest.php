@@ -17,13 +17,13 @@ use App\Models\User;
 use App\Services\Catalog\PackageQuantityRules;
 use App\Services\Package\PackageMenuConfiguration;
 use Database\Seeders\DatabaseSeeder;
-use Database\Seeders\DevelopmentDemoSeeder;
+use Database\Seeders\DevelopmentAdministratorStaffAndPackagesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
-class DevelopmentDemoSeederTest extends TestCase
+class DevelopmentPackagesSeederTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -40,9 +40,9 @@ class DevelopmentDemoSeederTest extends TestCase
         $this->mainCatering = app(EnsurePrimaryService::class)->handle();
     }
 
-    public function test_opt_in_demo_seeder_creates_a_published_main_catering_catalog_ready_for_customer_selection(): void
+    public function test_explicit_packages_profile_creates_a_published_main_catering_catalog_ready_for_customer_selection(): void
     {
-        $this->seed(DevelopmentDemoSeeder::class);
+        $this->seed(DevelopmentAdministratorStaffAndPackagesSeeder::class);
 
         $expected = [
             'Chicken' => 5,
@@ -105,7 +105,7 @@ class DevelopmentDemoSeederTest extends TestCase
         }
     }
 
-    public function test_demo_seeder_is_idempotent_and_does_not_overwrite_identified_or_unrelated_records(): void
+    public function test_packages_profile_is_idempotent_and_does_not_overwrite_identified_or_unrelated_records(): void
     {
         $unrelatedCategory = DishCategory::create([
             'code' => 'owner_foods', 'name' => 'Owner Foods', 'active' => false, 'sort_order' => 7,
@@ -115,14 +115,14 @@ class DevelopmentDemoSeederTest extends TestCase
         ]);
         $historical = $this->publishedPackage();
 
-        $this->seed(DevelopmentDemoSeeder::class);
+        $this->seed(DevelopmentAdministratorStaffAndPackagesSeeder::class);
         $firstCatalogCount = Dish::where('code', 'like', 'food_demo_%')->count();
         $firstPackageCount = Product::whereNotNull('creation_token')->count();
         $demo = Product::where('name', 'Package A')->sole();
         $demo->update(['active' => false, 'name' => 'Owner renamed Package A']);
         $historicalSnapshot = $historical->fresh()->snapshot();
 
-        $this->seed(DevelopmentDemoSeeder::class);
+        $this->seed(DevelopmentAdministratorStaffAndPackagesSeeder::class);
 
         $this->assertSame($firstCatalogCount, Dish::where('code', 'like', 'food_demo_%')->count());
         $this->assertSame($firstPackageCount, Product::whereNotNull('creation_token')->count());
@@ -135,7 +135,7 @@ class DevelopmentDemoSeederTest extends TestCase
 
     public function test_every_seeded_main_package_validates_customer_choices_and_can_enter_the_normal_inquiry_to_quotation_flow(): void
     {
-        $this->seed(DevelopmentDemoSeeder::class);
+        $this->seed(DevelopmentAdministratorStaffAndPackagesSeeder::class);
 
         foreach (['Package A' => 4, 'Package B' => 5, 'Package C' => 6, 'Package D' => 7] as $name => $total) {
             $product = Product::where('name', $name)->sole();
@@ -211,7 +211,7 @@ class DevelopmentDemoSeederTest extends TestCase
     {
         try {
             app(PackageQuantityRules::class)->validate($version->fresh(['family', 'product']), $quantity);
-            $this->fail('The demo package accepted an invalid guest quantity.');
+            $this->fail('The development package accepted an invalid guest quantity.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('quantity', $exception->errors());
         }
