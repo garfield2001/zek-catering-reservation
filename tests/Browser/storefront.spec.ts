@@ -191,6 +191,17 @@ test("public storefront keeps internal authentication separate and submits an in
     await page.getByLabel("Valid until (optional override)").fill(validity);
     await page.getByRole("button", { name: "Issue quotation" }).click();
     await expect(page.getByText(/Track Your Request/i)).toBeVisible();
+    await expect(
+        page.getByRole("heading", { name: "Customer communication" }),
+    ).toBeVisible();
+    await expect(
+        page.getByText("Quotation issued", { exact: true }),
+    ).toHaveCount(2);
+    await expect(
+        page.getByText(
+            "SMS notifications are disabled until a provider is configured.",
+        ),
+    ).toBeVisible();
     await page.goto("/track-request");
     await page.getByLabel("Request reference").fill(reference);
     await page.getByLabel("Registered mobile number").fill("09171234567");

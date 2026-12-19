@@ -14,13 +14,14 @@ use App\Models\ReservationStatusEvent;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Cancellations\RefundBalance;
+use App\Services\Notifications\OperationalNotificationPlanner;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class ReviewCancellationRequest
 {
-    public function __construct(private RefundBalance $balances, private AuditLogger $audit) {}
+    public function __construct(private RefundBalance $balances, private AuditLogger $audit, private OperationalNotificationPlanner $notifications) {}
 
     public function handle(User $actor, CancellationRequest $attempt, bool $approved, string $reviewNote): CancellationRequest
     {
@@ -28,7 +29,7 @@ class ReviewCancellationRequest
             throw new AuthorizationException;
         }
 
-        return DB::transaction(function () use ($actor, $attempt, $approved, $reviewNote): CancellationRequest {
+        $cancellation = DB::transaction(function () use ($actor, $attempt, $approved, $reviewNote): CancellationRequest {
             $cancellation = CancellationRequest::query()
                 ->with(['quotation.payments', 'quotation.reservationRequest', 'reservation'])
                 ->lockForUpdate()
@@ -95,6 +96,11 @@ class ReviewCancellationRequest
 
             return $cancellation->fresh(['reservation', 'quotation']);
         });
+        if ($approved) {
+            $this->notifications->cancellationFinalized($cancellation);
+        }
+
+        return $cancellation;
     }
 
     private function event(CancellationRequest $cancellation, string $from, CancellationRequestStatus $to, string $note, User $actor): void

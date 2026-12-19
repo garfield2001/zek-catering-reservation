@@ -40,6 +40,9 @@ use App\Policies\QuotationTermsVersionPolicy;
 use App\Policies\ReservationPolicy;
 use App\Policies\ReservationRequestPolicy;
 use App\Services\Access\PermissionResolver;
+use App\Services\Notifications\Sms\DisabledSmsProvider;
+use App\Services\Notifications\Sms\LogSmsProvider;
+use App\Services\Notifications\Sms\SmsProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -51,6 +54,14 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(PermissionResolver::class);
+        $this->app->singleton(SmsProvider::class, function (): SmsProvider {
+            $driver = config('operational-notifications.sms.driver');
+            $canUseLocalLog = app()->environment(['local', 'testing']);
+
+            return config('operational-notifications.sms.enabled') && $driver === 'log' && $canUseLocalLog
+                ? new LogSmsProvider
+                : new DisabledSmsProvider;
+        });
     }
 
     public function boot(): void

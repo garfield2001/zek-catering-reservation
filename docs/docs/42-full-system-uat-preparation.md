@@ -540,9 +540,11 @@ the test result—preserve the record references for investigation.
 
 The following are not UAT pass criteria because they are not implemented as
 customer-facing production workflows: customer accounts, payment gateways or
-automatic collection/verification, automated notification delivery,
+automatic collection/verification, live SMS-provider operation,
 scheduling/crew assignment, inventory allocation, and automatic payout/refund
-execution.
+execution. The implemented transactional-notification ledger is covered by
+the separate operational-notifications milestone and still requires owner
+configuration of production mail and any future SMS provider.
 
 Before production launch, the owner still needs a separate review of real
 payment instructions, commercial terms, legal/privacy policy, business

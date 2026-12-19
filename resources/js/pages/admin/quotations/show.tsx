@@ -11,6 +11,10 @@ import {
 } from "../../../features/quotations/components/quotation-overview";
 import { formatPesos } from "../../../features/packages/money";
 import { CaseWorkflow } from "../../../features/reservations/components/case-workflow";
+import {
+    NotificationDeliveryHistory,
+    type NotificationDelivery,
+} from "../../../features/notifications/components/notification-delivery-history";
 import AdminLayout from "../../../layouts/admin-layout";
 
 type Version = QuotationVersion;
@@ -29,6 +33,7 @@ export default function QuotationShow({
     payments,
     canVerifyPayments,
     canViewPaymentEvidence,
+    notificationDeliveries,
 }: {
     quotation: QuotationDetail;
     canManage: boolean;
@@ -43,6 +48,7 @@ export default function QuotationShow({
     payments: QuotationPayment[];
     canVerifyPayments: boolean;
     canViewPaymentEvidence: boolean;
+    notificationDeliveries: NotificationDelivery[];
 }) {
     const current = quotation.current_version;
     const accepted = Boolean(current.acceptance);
@@ -121,6 +127,7 @@ export default function QuotationShow({
                 }
             />
             <QuotationVersionDetails version={current} />
+            <NotificationDeliveryHistory deliveries={notificationDeliveries} />
             {paymentBalance ? (
                 <QuotationPaymentHistory
                     balance={paymentBalance}

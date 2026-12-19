@@ -29,6 +29,7 @@ use App\Models\RefundCorrection;
 use App\Models\Reservation;
 use App\Models\ReservationCapacityOverride;
 use App\Models\ReservationChangeRequest;
+use App\Queries\Notifications\DeliveryHistory;
 use App\Queries\Reservations\ReservationChangeOfferings;
 use App\Services\Payments\PaymentBalance;
 use Illuminate\Http\RedirectResponse;
@@ -60,7 +61,7 @@ class ReservationController extends Controller
         ]);
     }
 
-    public function show(Quotation $quotation, PaymentBalance $balances, ReservationChangeOfferings $changeOfferings): Response
+    public function show(Quotation $quotation, PaymentBalance $balances, ReservationChangeOfferings $changeOfferings, DeliveryHistory $deliveries): Response
     {
         Gate::authorize('viewAny', Reservation::class);
         $quotation->load([
@@ -170,6 +171,7 @@ class ReservationController extends Controller
             'verifiedPayments' => $quotation->payments()->where('status', 'verified')->get(['id', 'amount_minor']),
             'canRequestCancellation' => request()->user()->can('request', CancellationRequest::class),
             'canReviewCancellation' => request()->user()->isAdmin(),
+            'notificationDeliveries' => $deliveries->forQuotation($quotation, request()->user()),
         ]);
     }
 

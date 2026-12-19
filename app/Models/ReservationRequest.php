@@ -63,6 +63,12 @@ class ReservationRequest extends Model
         return $this->hasMany(CancellationRequest::class)->orderBy('id');
     }
 
+    /** @return HasMany<NotificationDelivery, $this> */
+    public function notificationDeliveries(): HasMany
+    {
+        return $this->hasMany(NotificationDelivery::class)->orderByDesc('id');
+    }
+
     /** @return BelongsTo<PencilBooking, $this> */
     public function pencilBooking(): BelongsTo
     {

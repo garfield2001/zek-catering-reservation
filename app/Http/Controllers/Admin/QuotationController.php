@@ -26,6 +26,7 @@ use App\Models\Quotation;
 use App\Models\QuotationAdjustmentRequest;
 use App\Models\QuotationVersion;
 use App\Models\ReservationRequest;
+use App\Queries\Notifications\DeliveryHistory;
 use App\Services\Access\PermissionResolver;
 use App\Services\Payments\PaymentBalance;
 use App\Services\Quotation\QuotationDraftFactory;
@@ -50,7 +51,7 @@ class QuotationController extends Controller
         return Inertia::render('admin/quotations/index', ['quotations' => $quotes, 'status' => $status]);
     }
 
-    public function show(Quotation $quotation, PaymentBalance $balances): Response
+    public function show(Quotation $quotation, PaymentBalance $balances, DeliveryHistory $deliveries): Response
     {
         Gate::authorize('view', $quotation);
         $canViewPayments = request()->user()->can('viewAny', Payment::class);
@@ -78,6 +79,7 @@ class QuotationController extends Controller
             'payments' => $canViewPayments ? $quotation->payments : [],
             'canVerifyPayments' => request()->user()->isAdmin(),
             'canViewPaymentEvidence' => $canViewPayments,
+            'notificationDeliveries' => $deliveries->forQuotation($quotation, request()->user()),
         ]);
     }
 

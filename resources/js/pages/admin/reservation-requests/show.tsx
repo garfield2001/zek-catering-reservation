@@ -2,6 +2,10 @@ import { Link, router, usePage } from "@inertiajs/react";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../components/ui/confirm-dialog";
 import { formatPesos } from "../../../features/packages/money";
+import {
+    NotificationDeliveryHistory,
+    type NotificationDelivery,
+} from "../../../features/notifications/components/notification-delivery-history";
 import { CaseWorkflow } from "../../../features/reservations/components/case-workflow";
 import {
     formatManilaEvent,
@@ -57,11 +61,13 @@ export default function ReservationRequestShow({
     canManage,
     canCreateQuotation,
     allowedStatuses,
+    notificationDeliveries,
 }: {
     request: ReservationRequest;
     canManage: boolean;
     canCreateQuotation: boolean;
     allowedStatuses: StatusOption[];
+    notificationDeliveries: NotificationDelivery[];
 }) {
     const accessCode = usePage<{ flash: { customer_access_code?: string } }>()
         .props.flash?.customer_access_code;
@@ -283,6 +289,7 @@ export default function ReservationRequestShow({
                     )
                 }
             />
+            <NotificationDeliveryHistory deliveries={notificationDeliveries} />
 
             <section className="mt-6 rounded-2xl border bg-white p-5">
                 <h2 className="font-semibold">Request status</h2>

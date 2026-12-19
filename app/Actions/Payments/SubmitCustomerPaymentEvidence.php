@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\Quotation;
 use App\Models\QuotationVersion;
 use App\Services\Audit\AuditLogger;
+use App\Services\Notifications\OperationalNotificationPlanner;
 use App\Services\Payments\CustomerPaymentUploadWindow;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +23,7 @@ class SubmitCustomerPaymentEvidence
         private RecordQuotationAcceptance $acceptance,
         private CustomerPaymentUploadWindow $window,
         private AuditLogger $audit,
+        private OperationalNotificationPlanner $notifications,
     ) {}
 
     /** @param array<string, mixed> $data */
@@ -61,6 +63,8 @@ class SubmitCustomerPaymentEvidence
         if ($payment === null) {
             throw ValidationException::withMessages(['payment' => 'This quotation has expired. Please start a new inquiry so ZEK Catering can review current availability.']);
         }
+
+        $this->notifications->paymentEvidenceReceived($payment);
 
         return $payment;
     }

@@ -11,6 +11,7 @@ use App\Models\ReservationConfirmationEvent;
 use App\Models\ReservationStatusEvent;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Notifications\OperationalNotificationPlanner;
 use App\Services\Payments\PaymentBalance;
 use App\Services\Reservations\ReservationCapacity;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -24,6 +25,7 @@ class ConfirmReservation
         private PaymentBalance $balances,
         private ReservationCapacity $capacity,
         private AuditLogger $audit,
+        private OperationalNotificationPlanner $notifications,
     ) {}
 
     public function handle(User $actor, Quotation $quotation, ?int $manualGuestCount = null): Reservation
@@ -32,7 +34,7 @@ class ConfirmReservation
             throw new AuthorizationException;
         }
 
-        return DB::transaction(function () use ($actor, $quotation, $manualGuestCount): Reservation {
+        $reservation = DB::transaction(function () use ($actor, $quotation, $manualGuestCount): Reservation {
             $quotation = Quotation::query()
                 ->with(['reservationRequest', 'reservation'])
                 ->lockForUpdate()
@@ -133,6 +135,9 @@ class ConfirmReservation
 
             return $reservation->fresh(['confirmedQuotationVersion', 'confirmer']);
         });
+        $this->notifications->reservationConfirmed($reservation);
+
+        return $reservation;
     }
 
     private function latestAcceptedVersion(Quotation $quotation): QuotationVersion

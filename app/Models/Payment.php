@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string|null $transaction_reference
  * @property string|null $rejection_reason
  * @property bool $has_proof
+ * @property int|null $quotation_id
+ * @property int|null $reservation_request_id
  */
 class Payment extends Model
 {

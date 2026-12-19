@@ -264,6 +264,33 @@ Phase 3 implements **draft-only administrator configuration and price previews**
   finalize cancellation, approve/refuse a refund, record completion, inspect
   private refund evidence, or forge an Administrator-only route.
 
+### Operational notifications (2026-12-18)
+
+- After a successful committed workflow event, Laravel plans durable email and
+  SMS channel records for the approved customer and internal operational
+  events. A planning or transport failure never rolls back or blocks an
+  inquiry, quotation, payment decision, confirmation, change decision, or
+  cancellation decision.
+- Customer notices never disclose a Customer Access Code, quotation public
+  token, payment proof, password, provider credential, or unrestricted public
+  record. Links use the existing **Track Your Request** access boundary.
+- Each recipient/channel/event has one deduplicated delivery plan. PostgreSQL
+  preserves append-only transport attempt history. The internal UI says
+  **accepted by configured transport**, never delivered/read, unless a future
+  configured provider supplies additional evidence.
+- Missing/invalid contact details and disabled channels are recorded as
+  **Not sent** with an actionable reason. Email remains configurable; SMS is
+  provider-neutral and disabled by default. No live SMS provider, paid send,
+  campaign, customer account, automatic reminder, penalty, or capacity hold is
+  introduced.
+- Only authorized viewers can see delivery history for the case they may view;
+  only Administrators see internal-recipient entries. Raw contact addresses,
+  content, secure links, credentials, and proof are not exposed by this UI.
+- Fake mail/queue/SMS transports cover customer and internal planning,
+  idempotency, safe suppression, accepted/failed attempts, PostgreSQL history
+  guards, and the existing business-outcome boundaries. Automated tests never
+  send external customer email/SMS.
+
 ### Historical quotation-terms record (2026-11-03, superseded by the 2026-11-04 correction)
 
 This retained record is historical only. Current quotation issuance and

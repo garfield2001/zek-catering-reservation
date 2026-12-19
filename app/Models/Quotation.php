@@ -78,4 +78,10 @@ class Quotation extends Model
     {
         return $this->hasMany(CancellationRequest::class)->orderBy('id');
     }
+
+    /** @return HasMany<NotificationDelivery, $this> */
+    public function notificationDeliveries(): HasMany
+    {
+        return $this->hasMany(NotificationDelivery::class)->orderByDesc('id');
+    }
 }

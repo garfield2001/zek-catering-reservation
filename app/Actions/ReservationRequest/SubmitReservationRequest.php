@@ -15,6 +15,7 @@ use App\Services\BusinessPolicies\CurrentBusinessPolicy;
 use App\Services\Catalog\ListingConfiguration;
 use App\Services\Catalog\MinorMoney;
 use App\Services\Catalog\PackagePricePreview;
+use App\Services\Notifications\OperationalNotificationPlanner;
 use App\Services\ReservationRequest\CustomerAccessCode;
 use App\Services\Storefront\Selection;
 use Carbon\CarbonImmutable;
@@ -26,7 +27,7 @@ use Illuminate\Validation\ValidationException;
 
 class SubmitReservationRequest
 {
-    public function __construct(private Selection $selection, private PackagePricePreview $packages, private ListingConfiguration $listings, private MinorMoney $money, private AuditLogger $audit, private CurrentBusinessPolicy $policies, private CustomerAccessCode $accessCodes) {}
+    public function __construct(private Selection $selection, private PackagePricePreview $packages, private ListingConfiguration $listings, private MinorMoney $money, private AuditLogger $audit, private CurrentBusinessPolicy $policies, private CustomerAccessCode $accessCodes, private OperationalNotificationPlanner $notifications) {}
 
     /**
      * Public submissions deliberately obtain their commercial selection from the
@@ -42,7 +43,7 @@ class SubmitReservationRequest
         $this->assertOrigin($origin, $actor, $pencilBooking);
 
         try {
-            return DB::transaction(function () use ($httpRequest, $data, $selection, $actor, $origin, $pencilBooking): array {
+            $result = DB::transaction(function () use ($httpRequest, $data, $selection, $actor, $origin, $pencilBooking): array {
                 $existing = ReservationRequest::query()->where('idempotency_key', $data['idempotency_key'])->lockForUpdate()->first();
                 if ($existing) {
                     return ['request' => $existing, 'created' => false, 'access_code' => null];
@@ -153,6 +154,11 @@ class SubmitReservationRequest
 
                 return ['request' => $request, 'created' => true, 'access_code' => $accessCode];
             }, 3);
+            if ($result['created']) {
+                $this->notifications->inquiryAcknowledged($result['request']);
+            }
+
+            return $result;
         } catch (QueryException $exception) {
             if ($exception->getCode() === '23505') {
                 $existing = ReservationRequest::where('idempotency_key', $data['idempotency_key'])->first();

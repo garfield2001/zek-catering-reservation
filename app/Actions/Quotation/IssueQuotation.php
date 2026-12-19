@@ -8,18 +8,19 @@ use App\Models\QuotationVersion;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\BusinessPolicies\CurrentBusinessPolicy;
+use App\Services\Notifications\OperationalNotificationPlanner;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class IssueQuotation
 {
-    public function __construct(private CurrentBusinessPolicy $policies, private AuditLogger $audit) {}
+    public function __construct(private CurrentBusinessPolicy $policies, private AuditLogger $audit, private OperationalNotificationPlanner $notifications) {}
 
     /** @return array{version: QuotationVersion, public_token: string} */
     public function handle(User $actor, QuotationVersion $version, ?CarbonImmutable $validUntil = null): array
     {
-        return DB::transaction(function () use ($actor, $version, $validUntil): array {
+        $result = DB::transaction(function () use ($actor, $version, $validUntil): array {
             $version = QuotationVersion::query()->with('quotation')->lockForUpdate()->findOrFail($version->id);
             if ($version->status !== QuotationVersionStatus::Draft) {
                 throw ValidationException::withMessages(['quotation' => 'Only a quotation draft can be issued.']);
@@ -56,5 +57,8 @@ class IssueQuotation
 
             return ['version' => $version->refresh(), 'public_token' => $token];
         });
+        $this->notifications->quotationIssued($result['version']);
+
+        return $result;
     }
 }

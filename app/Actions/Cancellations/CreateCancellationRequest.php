@@ -12,18 +12,19 @@ use App\Models\Reservation;
 use App\Models\ReservationChangeRequest;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Notifications\OperationalNotificationPlanner;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class CreateCancellationRequest
 {
-    public function __construct(private AuditLogger $audit) {}
+    public function __construct(private AuditLogger $audit, private OperationalNotificationPlanner $notifications) {}
 
     /** @param array{idempotency_key: string, reason: string, internal_note?: string|null} $data */
     public function handle(?User $actor, Quotation $attempt, array $data, bool $fromCustomer, bool $fromBusiness = false): CancellationRequest
     {
-        return DB::transaction(function () use ($actor, $attempt, $data, $fromCustomer, $fromBusiness): CancellationRequest {
+        $cancellation = DB::transaction(function () use ($actor, $attempt, $data, $fromCustomer, $fromBusiness): CancellationRequest {
             $quotation = Quotation::query()
                 ->with(['reservationRequest', 'reservation', 'payments'])
                 ->lockForUpdate()
@@ -95,6 +96,11 @@ class CreateCancellationRequest
 
             return $cancellation;
         });
+        if ($fromCustomer) {
+            $this->notifications->cancellationSubmitted($cancellation);
+        }
+
+        return $cancellation;
     }
 
     /** @return array<string, int|string> */

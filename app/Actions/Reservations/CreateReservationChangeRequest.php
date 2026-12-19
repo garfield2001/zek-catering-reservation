@@ -12,6 +12,7 @@ use App\Models\ReservationChangeRequestEvent;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Catalog\PackageQuantityRules;
+use App\Services\Notifications\OperationalNotificationPlanner;
 use App\Services\Reservations\ReservationChangeCommercialProposal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -26,12 +27,13 @@ class CreateReservationChangeRequest
         private AuditLogger $audit,
         private PackageQuantityRules $quantities,
         private ReservationChangeCommercialProposal $commercialProposal,
+        private OperationalNotificationPlanner $notifications,
     ) {}
 
     /** @param array<string, mixed> $data */
     public function handle(?User $actor, Reservation $attempt, array $data, bool $fromCustomer): ReservationChangeRequest
     {
-        return DB::transaction(function () use ($actor, $attempt, $data, $fromCustomer): ReservationChangeRequest {
+        $change = DB::transaction(function () use ($actor, $attempt, $data, $fromCustomer): ReservationChangeRequest {
             $reservation = Reservation::query()->with(['quotation.currentVersion', 'confirmedQuotationVersion'])->lockForUpdate()->findOrFail($attempt->id);
             if ($reservation->status !== ReservationStatus::Confirmed) {
                 throw ValidationException::withMessages(['reservation' => 'Only a confirmed reservation can receive a change request.']);
@@ -109,6 +111,9 @@ class CreateReservationChangeRequest
 
             return $change;
         });
+        $this->notifications->reservationChangeSubmitted($change);
+
+        return $change;
     }
 
     /** @param array<string, mixed> $data @return array<string, mixed> */

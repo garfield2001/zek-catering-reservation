@@ -9,6 +9,7 @@ use App\Models\ReservationChangeRequestEvent;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Catalog\MinorMoney;
+use App\Services\Notifications\OperationalNotificationPlanner;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 
 class ReviewReservationChangeRequest
 {
-    public function __construct(private CreateQuotationRevision $revisions, private MinorMoney $money, private AuditLogger $audit) {}
+    public function __construct(private CreateQuotationRevision $revisions, private MinorMoney $money, private AuditLogger $audit, private OperationalNotificationPlanner $notifications) {}
 
     public function handle(User $actor, ReservationChangeRequest $attempt, bool $approved, string $note, ?string $exceptionReason): ReservationChangeRequest
     {
@@ -24,7 +25,7 @@ class ReviewReservationChangeRequest
             throw new AuthorizationException;
         }
 
-        return DB::transaction(function () use ($actor, $attempt, $approved, $note, $exceptionReason): ReservationChangeRequest {
+        $change = DB::transaction(function () use ($actor, $attempt, $approved, $note, $exceptionReason): ReservationChangeRequest {
             $change = ReservationChangeRequest::query()->with(['reservation.quotation.currentVersion', 'reservation.confirmedQuotationVersion.acceptance'])->lockForUpdate()->findOrFail($attempt->id);
             if ($change->status !== ReservationChangeRequestStatus::PendingReview) {
                 throw ValidationException::withMessages(['change_request' => 'Only a pending reservation change request can be reviewed.']);
@@ -69,6 +70,9 @@ class ReviewReservationChangeRequest
 
             return $change->fresh(['quotationVersion']);
         });
+        $this->notifications->reservationChangeReviewed($change, $approved);
+
+        return $change;
     }
 
     private function decline(User $actor, ReservationChangeRequest $change, string $note): ReservationChangeRequest

@@ -71,6 +71,8 @@ class ReservationConfirmationTest extends TestCase
                 ->component('admin/reservations/show')
                 ->where('quotation.id', $quotation->id)
                 ->where('paymentReadiness.reservation_payment_satisfied', false)
+                ->has('notificationDeliveries', 2)
+                ->where('notificationDeliveries.0.status', 'suppressed')
                 ->where('canConfirm', true));
     }
 

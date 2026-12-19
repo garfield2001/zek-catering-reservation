@@ -20,6 +20,10 @@ import {
     ReservationChangeRequests,
     type ReservationChangeRequest,
 } from "../../../features/reservations/components/reservation-change-requests";
+import {
+    NotificationDeliveryHistory,
+    type NotificationDelivery,
+} from "../../../features/notifications/components/notification-delivery-history";
 import type { PublicPackage } from "../../../features/storefront/types";
 import AdminLayout from "../../../layouts/admin-layout";
 
@@ -115,6 +119,7 @@ type Props = {
     verifiedPayments: Array<{ id: number; amount_minor: string }>;
     canRequestCancellation: boolean;
     canReviewCancellation: boolean;
+    notificationDeliveries: NotificationDelivery[];
 };
 
 export default function ReservationShow({
@@ -134,6 +139,7 @@ export default function ReservationShow({
     verifiedPayments,
     canRequestCancellation,
     canReviewCancellation,
+    notificationDeliveries,
 }: Props) {
     const reservation = quotation.reservation;
     const paymentSatisfied = paymentReadiness?.reservation_payment_satisfied;
@@ -260,6 +266,8 @@ export default function ReservationShow({
                 cancellations={cancellations}
                 verifiedPayments={verifiedPayments}
             />
+
+            <NotificationDeliveryHistory deliveries={notificationDeliveries} />
 
             <ReservationLifecycleHistory
                 decisions={confirmationEvents}

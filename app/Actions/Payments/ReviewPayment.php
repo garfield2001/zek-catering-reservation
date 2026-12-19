@@ -9,19 +9,20 @@ use App\Models\PaymentAllocation;
 use App\Models\QuotationVersion;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Notifications\OperationalNotificationPlanner;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class ReviewPayment
 {
-    public function __construct(private AuditLogger $audit) {}
+    public function __construct(private AuditLogger $audit, private OperationalNotificationPlanner $notifications) {}
 
     public function verify(User $actor, Payment $payment, ?QuotationVersion $version = null, ?int $verifiedAmountMinor = null, ?string $customerMessage = null): Payment
     {
         $this->assertAdministrator($actor);
 
-        return DB::transaction(function () use ($actor, $payment, $version, $verifiedAmountMinor, $customerMessage): Payment {
+        $reviewed = DB::transaction(function () use ($actor, $payment, $version, $verifiedAmountMinor, $customerMessage): Payment {
             $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
             if ($payment->status !== PaymentStatus::PendingVerification) {
                 throw ValidationException::withMessages(['payment' => 'Only a pending payment can be verified.']);
@@ -55,13 +56,16 @@ class ReviewPayment
 
             return $payment;
         });
+        $this->notifications->paymentReviewed($reviewed, true);
+
+        return $reviewed;
     }
 
     public function reject(User $actor, Payment $payment, string $reason): Payment
     {
         $this->assertAdministrator($actor);
 
-        return DB::transaction(function () use ($actor, $payment, $reason): Payment {
+        $reviewed = DB::transaction(function () use ($actor, $payment, $reason): Payment {
             $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
             if ($payment->status !== PaymentStatus::PendingVerification) {
                 throw ValidationException::withMessages(['payment' => 'Only a pending payment can be rejected.']);
@@ -71,6 +75,9 @@ class ReviewPayment
 
             return $payment;
         });
+        $this->notifications->paymentReviewed($reviewed, false);
+
+        return $reviewed;
     }
 
     public function reverse(User $actor, Payment $payment, string $reason): Payment

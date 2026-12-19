@@ -1,6 +1,6 @@
 # Zek Catering — Catalog and Package Administration
 
-Laravel 12 + Inertia 2 + React 19/TypeScript + PostgreSQL + Tailwind 4. The application provides internal access control, append-only audit history, catalog/package/listing publication with immutable snapshots, a public published-offering storefront, inquiry intake, quotations, payment verification, Administrator-controlled reservation confirmation, reservation changes, cancellation/refund review, and pencil-booking conversion. Customer accounts, payment gateways, notifications, scheduling, and inventory remain deferred.
+Laravel 12 + Inertia 2 + React 19/TypeScript + PostgreSQL + Tailwind 4. The application provides internal access control, append-only audit history, catalog/package/listing publication with immutable snapshots, a public published-offering storefront, inquiry intake, quotations, payment verification, Administrator-controlled reservation confirmation, reservation changes, cancellation/refund review, pencil-booking conversion, and durable operational notifications. Customer accounts, payment gateways, live SMS-provider selection, scheduling, and inventory remain deferred.
 
 ## Prerequisites
 
@@ -105,11 +105,11 @@ app/
   Http/{Controllers,Middleware,Requests}/
   Models/
   Policies/
-  Queries/{Access,Catalog,Package}/
-  Services/{Access,Audit,Catalog,Package}/
+  Queries/{Access,Catalog,Notifications,Package}/
+  Services/{Access,Audit,Catalog,Notifications,Package}/
 resources/js/
   pages/{auth,admin,storefront}/
-  features/{auth,access,audit,catalog,packages,storefront}/
+  features/{auth,access,audit,catalog,notifications,packages,storefront}/
   components/ui/
   layouts/
   types/
