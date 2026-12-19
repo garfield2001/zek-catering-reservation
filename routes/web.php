@@ -84,6 +84,8 @@ Route::post('/reservation-request', [ReservationRequestController::class, 'store
 Route::get('/reservation-request/submitted/{reference}', [ReservationRequestController::class, 'submitted'])->name('storefront.reservation-requests.submitted');
 Route::get('/track-request', [CustomerProgressController::class, 'lookup'])->name('storefront.customer-progress.lookup');
 Route::post('/track-request/access', [CustomerProgressController::class, 'access'])->middleware('throttle:10,1')->name('storefront.customer-progress.access');
+Route::post('/track-request/sms-verification', [CustomerProgressController::class, 'sendVerificationCode'])->middleware('throttle:10,1')->name('storefront.customer-progress.sms-verification.send');
+Route::post('/track-request/sms-verification/confirm', [CustomerProgressController::class, 'verifyVerificationCode'])->middleware('throttle:15,1')->name('storefront.customer-progress.sms-verification.verify');
 Route::get('/track-request/{reference}', [CustomerProgressController::class, 'show'])->name('storefront.customer-progress.show');
 Route::post('/track-request/{reference}/changes', [ReservationChangeRequestController::class, 'store'])->middleware('throttle:5,1')->name('storefront.customer-progress.changes.store');
 Route::post('/track-request/{reference}/changes/{reservationChangeRequest}/agree', [ReservationChangeRequestController::class, 'agree'])->middleware('throttle:5,1')->name('storefront.customer-progress.changes.agree');

@@ -73,6 +73,16 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // OTP contents are permitted only for explicitly enabled local/testing
+        // simulation. Keep this channel out of production log shipping.
+        'sms-simulation' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/sms-simulation.log'),
+            'level' => 'debug',
+            'days' => 3,
+            'replace_placeholders' => true,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),

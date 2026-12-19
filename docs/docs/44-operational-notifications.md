@@ -23,8 +23,9 @@ outcome to a message transport.
 
 Administrators retain full access. Staff delivery visibility is limited to
 customer-facing records they are otherwise authorized to view; only an
-Administrator can see internal-recipient entries. Backend policies remain the
-authority for all workflow actions.
+Administrator can see internal-recipient entries, attempt details, or the
+transport label. Backend policies remain the authority for all workflow
+actions.
 
 ## Durable delivery ledger
 
@@ -58,6 +59,11 @@ message while a process fails before persisting the acceptance record. The
 ledger therefore prevents duplicate *plans*, records attempts, and treats a
 provider acceptance ID as evidence of transport acceptance—not a customer read
 receipt.
+
+For local/testing verification, the internal delivery panel explicitly labels
+the `local_simulation` and `local_log` transports as non-real deliveries. This
+prevents an accepted simulator/log entry from being mistaken for proof that a
+customer received a notification.
 
 ## Email setup
 
@@ -96,9 +102,13 @@ OPERATIONAL_SMS_DRIVER=disabled
 ```
 
 No paid provider, API key, sender name, or production SMS send is selected or
-enabled by this milestone. The only supported non-production option is an
-explicitly enabled local/testing `log` transport; it logs a masked recipient
-hint and message length, not a customer message or credential.
+enabled by this milestone. The `log` transport remains a local/testing option
+that logs only a masked recipient hint and message length. Stage 3 also adds a
+separate explicit local/testing `simulation` transport for customer OTP work;
+it writes fictional full messages only to the private `sms-simulation` local
+log and is refused in production. See [SMS tracking verification and
+production readiness](45-sms-tracking-and-production-readiness.md) for its
+exact configuration and handling rules.
 
 Before enabling any live provider, the owner must choose and contract with one,
 approve sender identity/content, provide credentials through deployment secret

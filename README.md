@@ -1,6 +1,8 @@
 # Zek Catering — Catalog and Package Administration
 
-Laravel 12 + Inertia 2 + React 19/TypeScript + PostgreSQL + Tailwind 4. The application provides internal access control, append-only audit history, catalog/package/listing publication with immutable snapshots, a public published-offering storefront, inquiry intake, quotations, payment verification, Administrator-controlled reservation confirmation, reservation changes, cancellation/refund review, pencil-booking conversion, and durable operational notifications. Customer accounts, payment gateways, live SMS-provider selection, scheduling, and inventory remain deferred.
+Laravel 12 + Inertia 2 + React 19/TypeScript + PostgreSQL + Tailwind 4. The application provides internal access control, append-only audit history, catalog/package/listing publication with immutable snapshots, a public published-offering storefront, inquiry intake, quotations, payment verification, Administrator-controlled reservation confirmation, reservation changes, cancellation/refund review, pencil-booking conversion, durable operational notifications, and local-only SMS tracking verification. Customer accounts, payment gateways, live SMS-provider selection, production scheduling operations, and inventory remain deferred.
+
+Track Your Request accepts either its existing private Customer Access Code or an optional request-scoped SMS OTP. SMS OTP is disabled by default, locally simulatable only through an explicitly enabled private development log, and not evidence of live provider delivery. Read [Stage 3 SMS tracking and production readiness](docs/docs/45-sms-tracking-and-production-readiness.md) before configuring it or planning deployment.
 
 ## Prerequisites
 

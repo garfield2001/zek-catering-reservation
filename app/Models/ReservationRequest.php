@@ -69,6 +69,12 @@ class ReservationRequest extends Model
         return $this->hasMany(NotificationDelivery::class)->orderByDesc('id');
     }
 
+    /** @return HasMany<CustomerTrackingVerification, $this> */
+    public function customerTrackingVerifications(): HasMany
+    {
+        return $this->hasMany(CustomerTrackingVerification::class)->orderByDesc('id');
+    }
+
     /** @return BelongsTo<PencilBooking, $this> */
     public function pencilBooking(): BelongsTo
     {

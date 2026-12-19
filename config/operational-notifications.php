@@ -21,5 +21,8 @@ return [
     'sms' => [
         'enabled' => env('OPERATIONAL_SMS_ENABLED', false),
         'driver' => env('OPERATIONAL_SMS_DRIVER', 'disabled'),
+        // The simulation driver is bound only in local/testing. It writes to
+        // an isolated private log and is deliberately unavailable in production.
+        'simulation_log_channel' => env('OPERATIONAL_SMS_SIMULATION_LOG_CHANNEL', 'sms-simulation'),
     ],
 ];

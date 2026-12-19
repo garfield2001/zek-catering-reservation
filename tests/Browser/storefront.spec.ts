@@ -1,10 +1,39 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { resolve } from "node:path";
 import { login } from "./workflow";
 
 const run = randomBytes(6).toString("hex");
 const password = `Browser-${randomBytes(18).toString("hex")}A1`;
+
+function latestSimulatedOtp(): string {
+    const files = readdirSync(resolve("storage/logs"))
+        .filter((file) => file.startsWith("sms-simulation-"))
+        .sort();
+    const log = readFileSync(
+        resolve("storage/logs", files.at(-1) ?? ""),
+        "utf8",
+    );
+    const matches = [...log.matchAll(/verification code is (\d{6})/g)];
+    const code = matches.at(-1)?.[1];
+    if (!code) {
+        throw new Error(
+            "No simulated OTP was written to the private test log.",
+        );
+    }
+
+    return code;
+}
+
+async function openAccessCodeForm(page: Page) {
+    await page
+        .getByRole("button", { name: "Use Customer Access Code instead" })
+        .click();
+
+    return page.getByRole("region", { name: "Use Customer Access Code" });
+}
 
 // This remains one serial end-to-end business journey: it covers the public
 // inquiry, explicit Staff draft save, issuance, receipt-driven acceptance, and verification.
@@ -142,6 +171,42 @@ test("public storefront keeps internal authentication separate and submits an in
         page.evaluate(() => navigator.clipboard.readText()),
     ).resolves.toBe(reference);
 
+    await page.goto("/track-request");
+    await expect(
+        page.getByRole("heading", { name: "Track Your Request" }),
+    ).toBeVisible();
+    await expect(
+        page.getByRole("heading", { name: "Verify by SMS" }),
+    ).toBeVisible();
+    await expect(
+        page.getByRole("region", { name: "Use Customer Access Code" }),
+    ).toHaveCount(0);
+    const alternateAccessCodeForm = await openAccessCodeForm(page);
+    await expect(alternateAccessCodeForm).toBeVisible();
+    await expect(
+        page.getByRole("heading", { name: "Verify by SMS" }),
+    ).toHaveCount(0);
+    await page
+        .getByRole("button", { name: "Use SMS verification instead" })
+        .click();
+    await page
+        .getByRole("textbox", { name: "Request reference" })
+        .first()
+        .fill(reference);
+    await page
+        .getByRole("textbox", { name: "Registered mobile number" })
+        .first()
+        .fill("09171234567");
+    await page.getByRole("button", { name: "Send Verification Code" }).click();
+    await expect(
+        page.getByRole("heading", { name: "Enter your code" }),
+    ).toBeVisible();
+    await page
+        .getByLabel("Six-digit verification code")
+        .fill(latestSimulatedOtp());
+    await page.getByRole("button", { name: "Verify & Track Request" }).click();
+    await expect(page).toHaveURL(new RegExp(`/track-request/${reference}$`));
+
     await page.goto("/login");
     await expect(page.getByLabel("Email address")).toBeVisible();
     await login(page, run, password);
@@ -198,15 +263,32 @@ test("public storefront keeps internal authentication separate and submits an in
         page.getByText("Quotation issued", { exact: true }),
     ).toHaveCount(2);
     await expect(
-        page.getByText(
-            "SMS notifications are disabled until a provider is configured.",
-        ),
+        page.getByText("Accepted by configured transport").first(),
+    ).toBeVisible();
+    await expect(
+        page
+            .getByText(
+                "Recorded by a local log transport; no real message was sent.",
+            )
+            .first(),
     ).toBeVisible();
     await page.goto("/track-request");
-    await page.getByLabel("Request reference").fill(reference);
-    await page.getByLabel("Registered mobile number").fill("09171234567");
-    await page.getByLabel("Customer access code").fill(accessCode);
-    await page.getByRole("button", { name: "View my request" }).click();
+    const accessCodeForm = await openAccessCodeForm(page);
+    await accessCodeForm.getByLabel("Request reference").fill(reference);
+    await accessCodeForm
+        .getByLabel("Registered mobile number")
+        .fill("09171234567");
+    await accessCodeForm.getByLabel("Customer Access Code").fill("WRONG-CODE");
+    await accessCodeForm
+        .getByRole("button", { name: "View my request" })
+        .click();
+    await expect(accessCodeForm.getByRole("alert")).toContainText(
+        "We could not verify those details.",
+    );
+    await accessCodeForm.getByLabel("Customer Access Code").fill(accessCode);
+    await accessCodeForm
+        .getByRole("button", { name: "View my request" })
+        .click();
     await expect(page).toHaveURL(new RegExp(`/track-request/${reference}$`));
     await expect(page.getByText("Browser Celebration Package")).toBeVisible();
     await expect(
@@ -270,10 +352,15 @@ test("public storefront keeps internal authentication separate and submits an in
     // The customer can add a distinct second receipt; both histories and the
     // aggregate verified balance remain visible through Track Your Request.
     await page.goto("/track-request");
-    await page.getByLabel("Request reference").fill(reference);
-    await page.getByLabel("Registered mobile number").fill("09171234567");
-    await page.getByLabel("Customer access code").fill(accessCode);
-    await page.getByRole("button", { name: "View my request" }).click();
+    await openAccessCodeForm(page);
+    await accessCodeForm.getByLabel("Request reference").fill(reference);
+    await accessCodeForm
+        .getByLabel("Registered mobile number")
+        .fill("09171234567");
+    await accessCodeForm.getByLabel("Customer Access Code").fill(accessCode);
+    await accessCodeForm
+        .getByRole("button", { name: "View my request" })
+        .click();
     await page.getByLabel("Receipt image (JPEG, PNG, or WebP)").setInputFiles({
         name: "receipt-two.png",
         mimeType: "image/png",
@@ -304,10 +391,15 @@ test("public storefront keeps internal authentication separate and submits an in
     await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("menuitem", { name: "Sign out" }).click();
     await page.goto("/track-request");
-    await page.getByLabel("Request reference").fill(reference);
-    await page.getByLabel("Registered mobile number").fill("09171234567");
-    await page.getByLabel("Customer access code").fill(accessCode);
-    await page.getByRole("button", { name: "View my request" }).click();
+    await openAccessCodeForm(page);
+    await accessCodeForm.getByLabel("Request reference").fill(reference);
+    await accessCodeForm
+        .getByLabel("Registered mobile number")
+        .fill("09171234567");
+    await accessCodeForm.getByLabel("Customer Access Code").fill(accessCode);
+    await accessCodeForm
+        .getByRole("button", { name: "View my request" })
+        .click();
     await expect(page.getByText(/Verified:\s*₱2,000\.00/)).toBeVisible();
     await expect(
         page.getByText("Partial payment verified", { exact: true }),

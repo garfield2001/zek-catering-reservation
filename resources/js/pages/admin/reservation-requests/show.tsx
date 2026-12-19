@@ -6,6 +6,10 @@ import {
     NotificationDeliveryHistory,
     type NotificationDelivery,
 } from "../../../features/notifications/components/notification-delivery-history";
+import {
+    TrackingVerificationHistory,
+    type TrackingVerification,
+} from "../../../features/customer-progress/components/tracking-verification-history";
 import { CaseWorkflow } from "../../../features/reservations/components/case-workflow";
 import {
     formatManilaEvent,
@@ -62,12 +66,14 @@ export default function ReservationRequestShow({
     canCreateQuotation,
     allowedStatuses,
     notificationDeliveries,
+    trackingVerifications,
 }: {
     request: ReservationRequest;
     canManage: boolean;
     canCreateQuotation: boolean;
     allowedStatuses: StatusOption[];
     notificationDeliveries: NotificationDelivery[];
+    trackingVerifications: TrackingVerification[];
 }) {
     const accessCode = usePage<{ flash: { customer_access_code?: string } }>()
         .props.flash?.customer_access_code;
@@ -290,6 +296,9 @@ export default function ReservationRequestShow({
                 }
             />
             <NotificationDeliveryHistory deliveries={notificationDeliveries} />
+            <TrackingVerificationHistory
+                verifications={trackingVerifications}
+            />
 
             <section className="mt-6 rounded-2xl border bg-white p-5">
                 <h2 className="font-semibold">Request status</h2>

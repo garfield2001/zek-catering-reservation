@@ -361,7 +361,8 @@ class OperationalNotificationPlanner
             return [OperationalNotificationStatus::Suppressed, 'sms_disabled'];
         }
         if ($channel === OperationalNotificationChannel::Sms
-            && (! app()->environment(['local', 'testing']) || config('operational-notifications.sms.driver') !== 'log')) {
+            && (! app()->environment(['local', 'testing'])
+                || ! in_array(config('operational-notifications.sms.driver'), ['log', 'simulation'], true))) {
             return [OperationalNotificationStatus::Suppressed, 'sms_provider_unconfigured'];
         }
         if (blank($address)) {

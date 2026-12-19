@@ -13,6 +13,7 @@ use App\Models\Quotation;
 use App\Models\ReservationRequest;
 use App\Queries\Notifications\DeliveryHistory;
 use App\Queries\ReservationRequests\InternalRequestCatalog;
+use App\Queries\ReservationRequests\TrackingVerificationHistory;
 use App\Services\BusinessPolicies\CurrentBusinessPolicy;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -74,12 +75,19 @@ class ReservationRequestController extends Controller
         ]);
     }
 
-    public function show(ReservationRequest $reservationRequest, DeliveryHistory $deliveries): Response
+    public function show(ReservationRequest $reservationRequest, DeliveryHistory $deliveries, TrackingVerificationHistory $trackingVerifications): Response
     {
         Gate::authorize('view', $reservationRequest);
         $reservationRequest->load(['lines.packageVersion', 'lines.listingVersion', 'statusEvents.actor', 'quotation.currentVersion', 'pencilBooking']);
 
-        return Inertia::render('admin/reservation-requests/show', ['request' => $reservationRequest, 'canManage' => request()->user()->can('update', $reservationRequest), 'canCreateQuotation' => request()->user()->can('create', Quotation::class), 'allowedStatuses' => array_map(fn ($status) => ['value' => $status->value, 'label' => $status->label()], $reservationRequest->status->transitions()), 'notificationDeliveries' => $deliveries->forReservationRequest($reservationRequest, request()->user())]);
+        return Inertia::render('admin/reservation-requests/show', [
+            'request' => $reservationRequest,
+            'canManage' => request()->user()->can('update', $reservationRequest),
+            'canCreateQuotation' => request()->user()->can('create', Quotation::class),
+            'allowedStatuses' => array_map(fn ($status) => ['value' => $status->value, 'label' => $status->label()], $reservationRequest->status->transitions()),
+            'notificationDeliveries' => $deliveries->forReservationRequest($reservationRequest, request()->user()),
+            'trackingVerifications' => $trackingVerifications->forReservationRequest($reservationRequest, request()->user()),
+        ]);
     }
 
     public function update(UpdateStatusRequest $request, ReservationRequest $reservationRequest, UpdateReservationRequestStatus $update): RedirectResponse

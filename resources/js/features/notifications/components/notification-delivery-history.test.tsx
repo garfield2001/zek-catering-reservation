@@ -15,6 +15,8 @@ const deliveries: NotificationDelivery[] = [
         channel: "email",
         status: "accepted",
         status_label: "Accepted by configured transport",
+        transport_label:
+            "Recorded by a local log transport; no real message was sent.",
         failure_label: null,
         queued_at: "2026-12-18T02:00:00+00:00",
         last_attempted_at: "2026-12-18T02:01:00+00:00",
@@ -36,6 +38,7 @@ const deliveries: NotificationDelivery[] = [
         channel: "sms",
         status: "suppressed",
         status_label: "Not sent",
+        transport_label: null,
         failure_label:
             "SMS notifications are disabled until a provider is configured.",
         queued_at: null,
@@ -56,6 +59,11 @@ describe("NotificationDeliveryHistory", () => {
         ).toBeVisible();
         expect(
             screen.getByText(/does not prove that a recipient read a message/i),
+        ).toBeVisible();
+        expect(
+            screen.getByText(
+                "Recorded by a local log transport; no real message was sent.",
+            ),
         ).toBeVisible();
         expect(
             screen.getByText(

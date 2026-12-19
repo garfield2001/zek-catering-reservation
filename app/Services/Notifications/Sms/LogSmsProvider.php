@@ -11,6 +11,11 @@ class LogSmsProvider implements SmsProvider
         return 'local_log';
     }
 
+    public function supportsOtp(): bool
+    {
+        return false;
+    }
+
     public function send(string $recipient, string $message): SmsSendResult
     {
         Log::info('Local SMS notification accepted by log transport.', [

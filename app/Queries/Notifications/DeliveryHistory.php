@@ -39,27 +39,32 @@ class DeliveryHistory
             ->with(['attempts', 'recipientUser:id,name'])
             ->latest('id')
             ->get()
-            ->map(fn (NotificationDelivery $delivery) => [
-                'id' => $delivery->id,
-                'event' => $this->eventLabel($delivery->event_type),
-                'recipient' => $delivery->recipient_kind === 'customer'
-                    ? 'Customer'
-                    : 'Team member'.($delivery->recipientUser ? ': '.$delivery->recipientUser->name : ''),
-                'channel' => $delivery->channel->value,
-                'status' => $delivery->status->value,
-                'status_label' => $this->statusLabel($delivery->status->value),
-                'failure_label' => $this->failureLabel($delivery->failure_code),
-                'queued_at' => $delivery->queued_at?->toIso8601String(),
-                'last_attempted_at' => $delivery->last_attempted_at?->toIso8601String(),
-                'accepted_at' => $delivery->accepted_at?->toIso8601String(),
-                'failed_at' => $delivery->failed_at?->toIso8601String(),
-                'attempts' => $delivery->attempts->map(fn ($attempt) => [
-                    'id' => $attempt->id,
-                    'outcome' => $attempt->outcome,
-                    'provider' => $attempt->provider,
-                    'attempted_at' => $attempt->attempted_at->toIso8601String(),
-                ])->values(),
-            ])
+            ->map(function (NotificationDelivery $delivery) use ($canViewInternal): array {
+                $latestAttempt = $delivery->attempts->last();
+
+                return [
+                    'id' => $delivery->id,
+                    'event' => $this->eventLabel($delivery->event_type),
+                    'recipient' => $delivery->recipient_kind === 'customer'
+                        ? 'Customer'
+                        : 'Team member'.($delivery->recipientUser ? ': '.$delivery->recipientUser->name : ''),
+                    'channel' => $delivery->channel->value,
+                    'status' => $delivery->status->value,
+                    'status_label' => $this->statusLabel($delivery->status->value),
+                    'transport_label' => $canViewInternal ? $this->transportLabel($latestAttempt?->provider) : null,
+                    'failure_label' => $this->failureLabel($delivery->failure_code),
+                    'queued_at' => $delivery->queued_at?->toIso8601String(),
+                    'last_attempted_at' => $delivery->last_attempted_at?->toIso8601String(),
+                    'accepted_at' => $delivery->accepted_at?->toIso8601String(),
+                    'failed_at' => $delivery->failed_at?->toIso8601String(),
+                    'attempts' => $canViewInternal ? $delivery->attempts->map(fn ($attempt) => [
+                        'id' => $attempt->id,
+                        'outcome' => $attempt->outcome,
+                        'provider' => $attempt->provider,
+                        'attempted_at' => $attempt->attempted_at->toIso8601String(),
+                    ])->values() : [],
+                ];
+            })
             ->all();
     }
 
@@ -106,6 +111,16 @@ class DeliveryHistory
             'invalid_contact' => 'The stored contact detail is not valid for this channel.',
             'transport_failure' => 'The delivery transport did not accept the message after its retry attempts.',
             default => null,
+        };
+    }
+
+    private function transportLabel(?string $provider): ?string
+    {
+        return match ($provider) {
+            'local_simulation' => 'Simulated locally; no real message was sent.',
+            'local_log', 'log' => 'Recorded by a local log transport; no real message was sent.',
+            null => null,
+            default => 'Accepted by the configured transport.',
         };
     }
 }

@@ -7,6 +7,7 @@ export type NotificationDelivery = {
     channel: "email" | "sms";
     status: "queued" | "attempting" | "accepted" | "failed" | "suppressed";
     status_label: string;
+    transport_label: string | null;
     failure_label: string | null;
     queued_at: string | null;
     last_attempted_at: string | null;
@@ -92,6 +93,11 @@ export function NotificationDeliveryHistory({
                                 {timestamp && (
                                     <p className="mt-3 text-slate-600">
                                         {formatManilaTimestamp(timestamp)}
+                                    </p>
+                                )}
+                                {delivery.transport_label && (
+                                    <p className="mt-2 rounded-lg bg-sky-50 p-2 text-sky-950">
+                                        {delivery.transport_label}
                                     </p>
                                 )}
                                 {delivery.failure_label && (

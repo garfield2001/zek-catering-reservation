@@ -2,11 +2,17 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Actions\ReservationRequest\SendCustomerTrackingVerificationCode;
+use App\Actions\ReservationRequest\VerifyCustomerTrackingVerificationCode;
+use App\Enums\CustomerTrackingVerificationState;
 use App\Enums\QuotationVersionStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ReservationRequest\AccessCustomerProgressRequest;
+use App\Http\Requests\ReservationRequest\SendCustomerTrackingVerificationRequest;
+use App\Http\Requests\ReservationRequest\VerifyCustomerTrackingVerificationRequest;
 use App\Models\BusinessPolicy;
 use App\Models\CancellationRequest;
+use App\Models\CustomerTrackingVerification;
 use App\Models\Payment;
 use App\Models\Quotation;
 use App\Models\QuotationVersion;
@@ -18,6 +24,7 @@ use App\Services\BusinessPolicies\CurrentBusinessPolicy;
 use App\Services\Payments\CustomerPaymentUploadWindow;
 use App\Services\Payments\PaymentBalance;
 use App\Services\ReservationRequest\CustomerProgressAccess;
+use App\Services\ReservationRequest\PhilippineMobileNumber;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,9 +33,17 @@ use Inertia\Response;
 
 class CustomerProgressController extends Controller
 {
-    public function lookup(): Response
+    private const OTP_SESSION_KEY = 'customer_tracking_otp';
+
+    public function lookup(Request $request, SendCustomerTrackingVerificationCode $otp): Response
     {
-        return Inertia::render('storefront/customer-progress/lookup');
+        ['verification' => $pending, 'notice' => $notice] = $this->pendingSmsVerification($request);
+
+        return Inertia::render('storefront/customer-progress/lookup', [
+            'smsVerificationAvailable' => $otp->isAvailable(),
+            'pendingSmsVerification' => $pending,
+            'smsVerificationNotice' => $notice,
+        ]);
     }
 
     public function access(AccessCustomerProgressRequest $request, CustomerProgressAccess $access): RedirectResponse
@@ -39,14 +54,70 @@ class CustomerProgressController extends Controller
             $request->validated('mobile_number'),
             $request->validated('access_code'),
         );
+        // Choosing the independent Access Code path must not leave an older
+        // SMS challenge usable in the same browser session.
+        $request->session()->forget(self::OTP_SESSION_KEY);
 
         return redirect()->route('storefront.customer-progress.show', $reservationRequest->reference);
     }
 
-    public function show(Request $http, string $reference, CustomerProgressAccess $access, PaymentBalance $balances, CurrentBusinessPolicy $policies, CustomerPaymentUploadWindow $window, ReservationChangeOfferings $changeOfferings): Response
+    public function sendVerificationCode(SendCustomerTrackingVerificationRequest $request, SendCustomerTrackingVerificationCode $otp): RedirectResponse
+    {
+        $result = $otp->handle($request, $request->validated('reference'), $request->validated('mobile_number'));
+        if ($result['state'] === 'unavailable') {
+            return redirect()->route('storefront.customer-progress.lookup')
+                ->with('status', 'SMS verification is unavailable at the moment. Use your Customer Access Code to continue.');
+        }
+        if ($result['request'] === null || $result['verification'] === null) {
+            return redirect()->route('storefront.customer-progress.lookup')
+                ->with('status', 'If those details match an existing request, a verification code will be sent shortly. You can also use your Customer Access Code.');
+        }
+
+        $verification = $result['verification'];
+        $request->session()->put(self::OTP_SESSION_KEY, [
+            'verification_id' => $verification->id,
+            'reservation_request_id' => $result['request']->id,
+            'reference' => $result['request']->reference,
+            'mobile_number' => app(PhilippineMobileNumber::class)->normalize($result['request']->customer_mobile),
+            'masked_mobile' => app(PhilippineMobileNumber::class)->mask($result['request']->customer_mobile),
+            'expires_at' => $verification->expires_at->toIso8601String(),
+            'resend_available_at' => $verification->resend_available_at->toIso8601String(),
+        ]);
+
+        return redirect()->route('storefront.customer-progress.lookup')->with('status', $result['state'] === 'cooldown'
+            ? 'A verification code was already requested for this session. Enter it below or wait before requesting another.'
+            : 'If those details match an existing request, a verification code will be sent shortly.');
+    }
+
+    public function verifyVerificationCode(VerifyCustomerTrackingVerificationRequest $request, VerifyCustomerTrackingVerificationCode $otp, CustomerProgressAccess $access): RedirectResponse
+    {
+        $pending = $request->session()->get(self::OTP_SESSION_KEY);
+        $verificationId = is_array($pending) ? ($pending['verification_id'] ?? null) : null;
+        if (! is_int($verificationId) && ! ctype_digit((string) $verificationId)) {
+            return redirect()->route('storefront.customer-progress.lookup')
+                ->withErrors(['verification_code' => 'Request a new verification code before entering it.']);
+        }
+
+        $reservationRequest = $otp->handle(
+            $request,
+            (int) $verificationId,
+            (int) ($pending['reservation_request_id'] ?? 0),
+            $request->validated('verification_code'),
+        );
+        $access->grantVerified($request, $reservationRequest);
+        $request->session()->forget(self::OTP_SESSION_KEY);
+
+        return redirect()->route('storefront.customer-progress.show', $reservationRequest->reference)
+            ->with('status', 'Your mobile number was verified. You can now view this request.');
+    }
+
+    public function show(Request $http, string $reference, CustomerProgressAccess $access, PaymentBalance $balances, CurrentBusinessPolicy $policies, CustomerPaymentUploadWindow $window, ReservationChangeOfferings $changeOfferings): Response|RedirectResponse
     {
         $request = ReservationRequest::query()->where('reference', $reference)->firstOrFail();
-        $access->require($http, $request);
+        if (! $access->authorized($http, $request)) {
+            return redirect()->route('storefront.customer-progress.lookup')
+                ->with('status', 'Your tracking session has expired. Verify this request again to continue.');
+        }
         $request->load(['lines', 'quotation.currentVersion.acceptance', 'quotation.versions.acceptance', 'quotation.payments.method', 'quotation.payments.allocation', 'quotation.reservation.changeRequests.quotationVersion.acceptance', 'quotation.reservation.changeRequests.events', 'quotation.cancellationRequests.refunds']);
         $policy = $policies->current()->loadMissing('currentPaymentInstructionVersion');
 
@@ -180,5 +251,58 @@ class CustomerProgressController extends Controller
             ->contains(fn ($cancellation) => in_array($cancellation->status->value, [
                 'pending_review', 'refund_under_review', 'refund_approved',
             ], true));
+    }
+
+    /**
+     * @return array{
+     *   verification: array{reference: string, mobile_number: string, masked_mobile: string|null, expires_at: string|null, resend_available_at: string|null, delivery_status: string}|null,
+     *   notice: string|null
+     * }
+     */
+    private function pendingSmsVerification(Request $request): array
+    {
+        $challenge = $request->session()->get(self::OTP_SESSION_KEY);
+        if (! is_array($challenge)
+            || ! isset($challenge['verification_id'], $challenge['reservation_request_id'])
+            || ! ctype_digit((string) $challenge['verification_id'])
+            || ! ctype_digit((string) $challenge['reservation_request_id'])) {
+            return ['verification' => null, 'notice' => null];
+        }
+
+        $verification = CustomerTrackingVerification::query()
+            ->whereKey((int) $challenge['verification_id'])
+            ->where('reservation_request_id', (int) $challenge['reservation_request_id'])
+            ->first();
+        $reference = is_string($challenge['reference'] ?? null) ? $challenge['reference'] : '';
+        $mobile = is_string($challenge['mobile_number'] ?? null) ? $challenge['mobile_number'] : '';
+
+        if ($verification === null || $reference === '' || $mobile === '') {
+            $request->session()->forget(self::OTP_SESSION_KEY);
+
+            return ['verification' => null, 'notice' => null];
+        }
+
+        $base = [
+            'reference' => $reference,
+            'mobile_number' => $mobile,
+            'masked_mobile' => is_string($challenge['masked_mobile'] ?? null) ? $challenge['masked_mobile'] : null,
+            'expires_at' => $verification->expires_at->toIso8601String(),
+            'resend_available_at' => $verification->resend_available_at->toIso8601String(),
+            'delivery_status' => $verification->delivery_status->value,
+        ];
+
+        if ($verification->expires_at->isPast() || $verification->state === CustomerTrackingVerificationState::Expired) {
+            return ['verification' => null, 'notice' => 'Your previous verification code has expired. Send a new code to continue.'];
+        }
+
+        if ($verification->state === CustomerTrackingVerificationState::DeliveryFailed) {
+            return ['verification' => null, 'notice' => 'We could not send that code. Send a new code or use your Customer Access Code instead.'];
+        }
+
+        if (in_array($verification->state, [CustomerTrackingVerificationState::Consumed, CustomerTrackingVerificationState::Superseded, CustomerTrackingVerificationState::Locked], true)) {
+            return ['verification' => null, 'notice' => 'That verification code is no longer available. Send a new code to continue.'];
+        }
+
+        return ['verification' => $base, 'notice' => null];
     }
 }

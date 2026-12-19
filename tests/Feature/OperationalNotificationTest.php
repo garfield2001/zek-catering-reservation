@@ -320,6 +320,31 @@ class OperationalNotificationTest extends TestCase
         $this->assertSame('Customer', $history[0]['recipient']);
         $this->assertArrayNotHasKey('recipient_address', $history[0]);
         $this->assertArrayNotHasKey('content_snapshot', $history[0]);
+        $this->assertSame([], $history[0]['attempts']);
+        $this->assertNull($history[0]['transport_label']);
+    }
+
+    public function test_administrator_history_explains_that_a_simulation_was_not_a_real_customer_delivery(): void
+    {
+        $quotation = $this->manualQuotation('customer@example.test');
+        $delivery = $this->queuedEmailDelivery($quotation);
+        NotificationDeliveryAttempt::create([
+            'notification_delivery_id' => $delivery->id,
+            'attempt_number' => 1,
+            'provider' => 'local_simulation',
+            'outcome' => 'accepted',
+            'attempted_at' => now(),
+        ]);
+        $delivery->forceFill([
+            'status' => OperationalNotificationStatus::Accepted,
+            'accepted_at' => now(),
+            'failure_code' => null,
+        ])->save();
+
+        $history = app(DeliveryHistory::class)->forQuotation($quotation, $this->administrator);
+
+        $this->assertSame('Simulated locally; no real message was sent.', $history[0]['transport_label']);
+        $this->assertCount(1, $history[0]['attempts']);
     }
 
     private function manualQuotation(?string $email): Quotation

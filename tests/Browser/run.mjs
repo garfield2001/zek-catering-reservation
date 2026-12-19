@@ -18,6 +18,9 @@ const testingEnvironment = {
     DB_DATABASE: "zek_catering_test",
     DB_HOST: "127.0.0.1",
     DB_PORT: "5432",
+    OPERATIONAL_SMS_ENABLED: "true",
+    OPERATIONAL_SMS_DRIVER: "simulation",
+    CUSTOMER_TRACKING_SMS_OTP_ENABLED: "true",
 };
 const server = spawn(
     php,

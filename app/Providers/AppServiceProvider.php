@@ -42,6 +42,7 @@ use App\Policies\ReservationRequestPolicy;
 use App\Services\Access\PermissionResolver;
 use App\Services\Notifications\Sms\DisabledSmsProvider;
 use App\Services\Notifications\Sms\LogSmsProvider;
+use App\Services\Notifications\Sms\SimulationSmsProvider;
 use App\Services\Notifications\Sms\SmsProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -58,9 +59,15 @@ class AppServiceProvider extends ServiceProvider
             $driver = config('operational-notifications.sms.driver');
             $canUseLocalLog = app()->environment(['local', 'testing']);
 
-            return config('operational-notifications.sms.enabled') && $driver === 'log' && $canUseLocalLog
-                ? new LogSmsProvider
-                : new DisabledSmsProvider;
+            if (! config('operational-notifications.sms.enabled') || ! $canUseLocalLog) {
+                return new DisabledSmsProvider;
+            }
+
+            return match ($driver) {
+                'simulation' => new SimulationSmsProvider,
+                'log' => new LogSmsProvider,
+                default => new DisabledSmsProvider,
+            };
         });
     }
 
