@@ -2,10 +2,17 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property CarbonImmutable $event_date
+ * @property CarbonImmutable|null $follow_up_on
+ * @property string|null $event_start_time
+ * @property int|null $guest_count
+ */
 class PencilBooking extends Model
 {
     protected $guarded = ['id'];

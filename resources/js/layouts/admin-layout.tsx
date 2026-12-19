@@ -1,120 +1,15 @@
 import { Head, Link, router, usePage } from "@inertiajs/react";
-import {
-    ChefHat,
-    ClipboardList,
-    History,
-    LayoutDashboard,
-    LogOut,
-    Users,
-    Boxes,
-    CalendarClock,
-    FileText,
-    CreditCard,
-    CalendarCheck2,
-    CircleDollarSign,
-    Menu,
-    ChevronDown,
-} from "lucide-react";
+import { ChefHat, LogOut, Menu, ChevronDown } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Modal } from "../components/ui/modal";
 import { UserAvatar } from "../components/ui/user-avatar";
 import { useFlashToast } from "../components/ui/notifications";
+import {
+    AdminNavigation,
+    parentNavigation,
+} from "../features/navigation/components/admin-navigation";
 import type { SharedProps } from "../types";
-
-const navigation = [
-    {
-        label: "Dashboard",
-        href: "/admin",
-        permissions: ["dashboard.view"],
-        icon: LayoutDashboard,
-        group: "Operations",
-    },
-    {
-        label: "Food Catalog",
-        href: "/admin/food-catalog",
-        permissions: ["catalog.view", "catalog.manage"],
-        icon: ChefHat,
-        group: "Catalog & sales",
-    },
-    {
-        label: "Catering Packages",
-        href: "/admin/catering-packages",
-        permissions: ["package.view", "package.manage"],
-        icon: ClipboardList,
-        group: "Catalog & sales",
-    },
-    {
-        label: "Add-on Services",
-        href: "/admin/add-on-services",
-        permissions: ["family.view", "family.manage"],
-        icon: Boxes,
-        group: "Catalog & sales",
-    },
-    {
-        label: "Reservation Requests",
-        href: "/admin/reservation-requests",
-        permissions: ["reservation_request.view", "reservation_request.manage"],
-        icon: CalendarClock,
-        group: "Operations",
-    },
-    {
-        label: "Pencil Bookings",
-        href: "/admin/pencil-bookings",
-        permissions: ["pencil_booking.view", "pencil_booking.manage"],
-        icon: CalendarClock,
-        group: "Operations",
-    },
-    {
-        label: "Quotations",
-        href: "/admin/quotations",
-        permissions: ["quotation.view", "quotation.manage"],
-        icon: FileText,
-        group: "Operations",
-    },
-    {
-        label: "Reservations",
-        href: "/admin/reservations",
-        permissions: ["reservation.view"],
-        icon: CalendarCheck2,
-        group: "Operations",
-    },
-    {
-        label: "Cancellations & Refunds",
-        href: "/admin/cancellations",
-        permissions: ["cancellation.manage"],
-        icon: CircleDollarSign,
-        group: "Operations",
-    },
-    {
-        label: "Business Policies",
-        href: "/admin/business-policies",
-        permissions: ["quotation.view", "quotation.manage"],
-        icon: FileText,
-        group: "Administration",
-    },
-    {
-        label: "Payments",
-        href: "/admin/payments",
-        permissions: ["payment.view", "payment.record"],
-        icon: CreditCard,
-        group: "Operations",
-    },
-    {
-        label: "Team & Access",
-        href: "/admin/staff",
-        permissions: ["staff.view"],
-        icon: Users,
-        group: "Administration",
-    },
-    {
-        label: "Activity History",
-        href: "/admin/audit",
-        permissions: ["audit.view"],
-        icon: History,
-        group: "Administration",
-    },
-];
 
 export default function AdminLayout({
     title,
@@ -131,7 +26,9 @@ export default function AdminLayout({
         | "services"
         | "requests"
         | "quotations"
-        | "reservations";
+        | "reservations"
+        | "finance"
+        | "administration";
 }) {
     const { auth, flash, product } = usePage<
         SharedProps & {
@@ -165,55 +62,25 @@ export default function AdminLayout({
                   ? "services"
                   : "catering"
               : undefined);
-    const sectionPath =
+    const navigationPath =
         activeSection === "catalog"
-            ? "/admin/food-catalog"
+            ? "/admin/catalog"
             : activeSection === "services"
               ? "/admin/add-on-services"
               : activeSection === "requests"
-                ? "/admin/reservation-requests"
+                ? "/admin/customer-requests"
                 : activeSection === "quotations"
                   ? "/admin/quotations"
                   : activeSection === "reservations"
                     ? "/admin/reservations"
-                    : activeSection === "catering"
-                      ? "/admin/catering-packages"
-                      : path;
-    const parent = navigation.find(
-        (item) => item.href !== "/admin" && sectionPath.startsWith(item.href),
-    );
-    const visibleNavigation = navigation.filter((item) =>
-        item.permissions.some((permission) =>
-            auth?.permissions.includes(permission),
-        ),
-    );
-    const navigationGroups = [
-        "Operations",
-        "Catalog & sales",
-        "Administration",
-    ];
-    const navigationLinks = (group: string, mobile = false) =>
-        visibleNavigation
-            .filter((item) => item.group === group)
-            .map((item) => {
-                const active =
-                    item.href === "/admin"
-                        ? path === "/admin"
-                        : sectionPath.startsWith(item.href);
-
-                return (
-                    <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={() => setMobile(false)}
-                        aria-current={active ? "page" : undefined}
-                        className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium ${active ? "bg-emerald-50 text-emerald-900 ring-1 ring-inset ring-emerald-100" : "text-slate-600 hover:bg-slate-50"} ${mobile ? "py-3" : ""}`}
-                    >
-                        <item.icon size={19} aria-hidden="true" />
-                        {item.label}
-                    </Link>
-                );
-            });
+                    : activeSection === "finance"
+                      ? "/admin/payments"
+                      : activeSection === "administration"
+                        ? "/admin/business-policies"
+                        : activeSection === "catering"
+                          ? "/admin/catering-packages"
+                          : path;
+    const parent = parentNavigation(navigationPath);
     return (
         <div className="min-h-screen bg-slate-50 text-slate-900">
             <Head title={title} />
@@ -244,20 +111,12 @@ export default function AdminLayout({
                             </small>
                         </span>
                     </Link>
-                    <nav aria-label="Administration" className="space-y-5 px-3">
-                        {navigationGroups.map((group) => {
-                            const links = navigationLinks(group);
-                            if (!links.length) return null;
-
-                            return (
-                                <section key={group} aria-label={group}>
-                                    <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-widest text-slate-400">
-                                        {group}
-                                    </p>
-                                    <div className="space-y-1">{links}</div>
-                                </section>
-                            );
-                        })}
+                    <nav aria-label="Administration" className="px-3">
+                        <AdminNavigation
+                            path={path}
+                            location={url}
+                            permissions={auth?.permissions ?? []}
+                        />
                     </nav>
                 </aside>
                 <div className="min-w-0">
@@ -380,20 +239,13 @@ export default function AdminLayout({
                 title="Zek Catering"
                 sheet
             >
-                <nav aria-label="Mobile administration" className="space-y-5">
-                    {navigationGroups.map((group) => {
-                        const links = navigationLinks(group, true);
-                        if (!links.length) return null;
-
-                        return (
-                            <section key={group} aria-label={group}>
-                                <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-widest text-slate-400">
-                                    {group}
-                                </p>
-                                <div className="space-y-1">{links}</div>
-                            </section>
-                        );
-                    })}
+                <nav aria-label="Mobile administration">
+                    <AdminNavigation
+                        path={path}
+                        location={url}
+                        permissions={auth?.permissions ?? []}
+                        onNavigate={() => setMobile(false)}
+                    />
                 </nav>
             </Modal>
         </div>

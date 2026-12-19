@@ -16,9 +16,41 @@ export default function TeamMemberIndex({
 }) {
     return (
         <AdminLayout
-            title="Team Members"
-            description="Administrator and Staff accounts, roles and assigned permissions."
+            title="Team & access"
+            description="Manage internal accounts without weakening the Administrator safeguards that protect commercial and operational records."
+            section="administration"
         >
+            <section
+                aria-labelledby="access-model-heading"
+                className="mb-5 rounded-2xl border border-slate-200 bg-white p-5"
+            >
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">
+                    Access model
+                </p>
+                <h2
+                    id="access-model-heading"
+                    className="mt-1 text-lg font-semibold text-slate-950"
+                >
+                    Give each person only the access they need
+                </h2>
+                <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+                    <p className="rounded-xl bg-emerald-50 p-3 text-emerald-950">
+                        <strong className="block">Administrator</strong>
+                        Full system access. Important financial and reservation
+                        decisions remain Administrator-only.
+                    </p>
+                    <p className="rounded-xl bg-slate-50 p-3 text-slate-700">
+                        <strong className="block">Staff</strong>
+                        Access comes only from supported permissions assigned by
+                        an Administrator.
+                    </p>
+                    <p className="rounded-xl bg-slate-50 p-3 text-slate-700">
+                        <strong className="block">Inactive account</strong>
+                        Cannot sign in. Changes revoke existing sessions so the
+                        new access takes effect immediately.
+                    </p>
+                </div>
+            </section>
             {canCreate && (
                 <Link
                     href="/admin/staff/create"

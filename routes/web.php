@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\Catalog\ListingPublicationController;
 use App\Http\Controllers\Admin\Catalog\MeasurementUnitController;
 use App\Http\Controllers\Admin\Catalog\OfferingController;
 use App\Http\Controllers\Admin\Catalog\OfferingOptionController;
+use App\Http\Controllers\Admin\CustomerRequestsWorkspaceController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DisplayOrderController;
 use App\Http\Controllers\Admin\GuideController;
@@ -106,6 +107,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/admin/profile/avatar', [ProfileController::class, 'update'])->name('profile.avatar.update');
     Route::get('/admin/profile/{user}/avatar', ProfileAvatarController::class)->name('profile.avatar');
     Route::get('/admin', DashboardController::class)->middleware('can:dashboard.view')->name('dashboard');
+    Route::get('/admin/customer-requests', CustomerRequestsWorkspaceController::class)->name('customer-requests.index');
     Route::get('/admin/guide', GuideController::class)->middleware('can:dashboard.view')->name('guide');
     Route::get('/admin/staff', [TeamMemberController::class, 'index'])->name('staff.index');
     Route::get('/admin/staff/create', [TeamMemberController::class, 'create']);

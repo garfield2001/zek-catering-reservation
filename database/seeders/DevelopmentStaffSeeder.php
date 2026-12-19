@@ -20,7 +20,7 @@ class DevelopmentStaffSeeder extends Seeder
     public function run(): void
     {
         $this->assertDevelopmentOrTestingEnvironment();
-        $this->call(DatabaseSeeder::class);
+        $this->call(FoundationSeeder::class);
 
         DB::transaction(function (): void {
             $staffRole = Role::query()

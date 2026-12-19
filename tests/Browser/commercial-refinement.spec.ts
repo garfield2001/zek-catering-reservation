@@ -308,10 +308,12 @@ test("dashboard presents permission-scoped live workspaces without fabricated op
         page.getByText(/DEMO DATA|Illustrative operational timeline/i),
     ).toHaveCount(0);
     await expect(
-        page.getByRole("link", { name: /Requests to review/i }),
+        page.getByRole("link", { name: /Needs attention/i }),
     ).toBeVisible();
-    await page.getByRole("link", { name: /Requests to review/i }).click();
-    await expect(page).toHaveURL(/\/admin\/reservation-requests$/);
+    await page.getByRole("link", { name: /Needs attention/i }).click();
+    await expect(page).toHaveURL(
+        /\/admin\/customer-requests\?queue=needs_attention$/,
+    );
     await page.goBack();
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({

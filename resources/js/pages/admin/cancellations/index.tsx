@@ -32,7 +32,7 @@ export default function CancellationIndex({
         <AdminLayout
             title="Cancellations & refunds"
             description="Review customer requests, finalized cancellations, and manual refund progress. A completed refund is recorded only after money was returned outside the application."
-            section="reservations"
+            section="finance"
         >
             <Head title="Cancellations & refunds" />
             <div className="overflow-hidden rounded-2xl border bg-white">

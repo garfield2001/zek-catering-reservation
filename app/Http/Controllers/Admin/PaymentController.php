@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Payments\ReallocatePayment;
 use App\Actions\Payments\RecordPayment;
 use App\Actions\Payments\ReviewPayment;
+use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Payments\ReallocatePaymentRequest;
 use App\Http\Requests\Payments\ReviewPaymentRequest;
@@ -26,7 +27,12 @@ class PaymentController extends Controller
     public function index(Request $request, PaymentBalance $balances): Response
     {
         Gate::authorize('viewAny', Payment::class);
-        $payments = Payment::query()->with(['method:id,name', 'quotation:id,reference', 'reservationRequest:id,reference', 'recorder:id,name', 'verifier:id,name', 'evidenceVersions:id,payment_id,version_number,submitted_at'])->latest('id')->paginate(30)->withQueryString();
+        $payments = Payment::query()
+            ->with(['method:id,name', 'quotation:id,reference', 'reservationRequest:id,reference', 'recorder:id,name', 'verifier:id,name', 'evidenceVersions:id,payment_id,version_number,submitted_at'])
+            ->orderByRaw('case when status = ? then 0 else 1 end', [PaymentStatus::PendingVerification->value])
+            ->latest('id')
+            ->paginate(30)
+            ->withQueryString();
 
         $payments->getCollection()->load(['allocationHistory.quotationVersion:id,quotation_id,version_number']);
 
@@ -49,6 +55,7 @@ class PaymentController extends Controller
             'canVerify' => $request->user()->isAdmin(),
             'canRecordEarlyException' => $request->user()->isAdmin(),
             'canViewQuotations' => $request->user()->can('viewAny', Quotation::class),
+            'pendingVerificationCount' => Payment::query()->where('status', PaymentStatus::PendingVerification->value)->count(),
         ]);
     }
 

@@ -11,6 +11,7 @@ import {
     type ListingCard,
 } from "../../../features/listings/components/listing-cards";
 import { ConfirmDialog } from "../../../components/ui/confirm-dialog";
+import { ServiceOperationsSummary } from "../../../features/catalog/components/service-operations-summary";
 export default function ServiceShow({
     family,
     products,
@@ -78,6 +79,11 @@ export default function ServiceShow({
                     {String(error)}
                 </p>
             ))}
+            <ServiceOperationsSummary
+                family={family}
+                packageCount={products.length}
+                listingCount={listings.length}
+            />
             {family.behavior_type !== "direct_sale" && (
                 <PackageFilters
                     url={`/admin/add-on-services/${family.id}`}

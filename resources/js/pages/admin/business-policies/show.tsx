@@ -1,4 +1,5 @@
 import { useForm } from "@inertiajs/react";
+import { formatManilaTimestamp } from "../../../lib/date-time";
 import AdminLayout from "../../../layouts/admin-layout";
 
 type Policy = {
@@ -58,8 +59,34 @@ export default function BusinessPoliciesShow({
         <AdminLayout
             title="Business Policies"
             description="Current rules for new inquiries and quotations. Issued quotations retain their own saved policy snapshot."
-            section="quotations"
+            section="administration"
         >
+            <section
+                aria-labelledby="policy-effect-heading"
+                className="mb-6 rounded-2xl border border-emerald-100 bg-emerald-50 p-5"
+            >
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">
+                    Policy effect
+                </p>
+                <h2
+                    id="policy-effect-heading"
+                    className="mt-1 text-lg font-semibold text-emerald-950"
+                >
+                    Changes apply to future workflow decisions
+                </h2>
+                <p className="mt-2 max-w-3xl text-sm leading-6 text-emerald-950">
+                    Published package facts, issued quotation terms, verified
+                    payments, and confirmed reservations retain their saved
+                    historical records. Updating these policies never rewrites
+                    those records.
+                </p>
+                <p className="mt-3 text-xs text-emerald-800">
+                    Current policy last updated{" "}
+                    {formatManilaTimestamp(policy.updated_at)}.
+                    {!canManage &&
+                        " Your account can review these rules but cannot change them."}
+                </p>
+            </section>
             <form
                 onSubmit={(event) => {
                     event.preventDefault();

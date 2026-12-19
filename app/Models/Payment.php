@@ -21,6 +21,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property bool $has_proof
  * @property int|null $quotation_id
  * @property int|null $reservation_request_id
+ * @property Quotation|null $quotation
+ * @property ReservationRequest|null $reservationRequest
  */
 class Payment extends Model
 {

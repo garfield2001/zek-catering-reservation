@@ -156,6 +156,38 @@ class PaymentTest extends TestCase
                 ->where('canViewQuotations', false));
     }
 
+    public function test_payment_workspace_prioritizes_pending_verification_records_without_hiding_history(): void
+    {
+        $quote = $this->acceptedQuote();
+        $method = PaymentMethod::query()->where('code', 'gcash')->firstOrFail();
+        $method->update(['is_active' => true]);
+        $verified = app(RecordPayment::class)->handle(
+            $this->admin,
+            $quote,
+            $this->data($method, '100.00'),
+            'administrator_exception',
+            null,
+            false,
+        );
+        app(ReviewPayment::class)->verify($this->admin, $verified, $quote->currentVersion);
+        $pending = app(RecordPayment::class)->handle(
+            null,
+            $quote,
+            $this->data($method, '200.00'),
+            'customer_submission',
+            UploadedFile::fake()->create('receipt.pdf', 10, 'application/pdf'),
+        );
+
+        $this->actingAs($this->admin)->withSession(['access_version' => $this->admin->access_version])
+            ->get(route('payments.index'))
+            ->assertInertia(fn ($page) => $page
+                ->where('pendingVerificationCount', 1)
+                ->where('payments.data.0.id', $pending->id)
+                ->where('payments.data.0.status', 'pending_verification')
+                ->where('payments.data.1.id', $verified->id)
+                ->where('payments.data.1.status', 'verified'));
+    }
+
     public function test_reallocation_preserves_history_and_prevents_double_counting(): void
     {
         $quote = $this->acceptedQuote();

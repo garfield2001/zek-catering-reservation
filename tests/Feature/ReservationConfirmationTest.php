@@ -76,6 +76,33 @@ class ReservationConfirmationTest extends TestCase
                 ->where('canConfirm', true));
     }
 
+    public function test_event_workspace_separates_uncommitted_confirmation_cases_from_confirmed_events(): void
+    {
+        $quotation = $this->acceptedQuotation();
+        $session = ['access_version' => $this->administrator->access_version];
+
+        $this->actingAs($this->administrator)->withSession($session)
+            ->get(route('reservations.index'))
+            ->assertInertia(fn ($page) => $page
+                ->component('admin/reservations/index')
+                ->where('view', 'confirmation')
+                ->where('quotations.total', 1)
+                ->where('quotations.data.0.id', $quotation->id));
+
+        $this->verifyReservationPayment($quotation);
+        app(ConfirmReservation::class)->handle($this->administrator, $quotation->fresh(), 80);
+
+        $this->actingAs($this->administrator)->withSession($session)
+            ->get(route('reservations.index', ['view' => 'confirmed']))
+            ->assertInertia(fn ($page) => $page
+                ->where('view', 'confirmed')
+                ->where('quotations.total', 1)
+                ->where('quotations.data.0.id', $quotation->id)
+                ->where('quotations.data.0.reservation.status', 'confirmed'));
+        $this->get(route('reservations.index'))
+            ->assertInertia(fn ($page) => $page->where('quotations.total', 0));
+    }
+
     public function test_confirmation_requires_verified_payment_then_records_one_capacity_commitment(): void
     {
         $quotation = $this->acceptedQuotation();

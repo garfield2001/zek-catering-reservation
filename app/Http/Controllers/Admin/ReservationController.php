@@ -43,6 +43,10 @@ class ReservationController extends Controller
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', Reservation::class);
+        $view = $request->string('view')->toString();
+        if (! in_array($view, ['confirmation', 'confirmed', 'completed'], true)) {
+            $view = 'confirmation';
+        }
         $quotes = Quotation::query()
             ->with([
                 'reservation.confirmedQuotationVersion:id,version_number',
@@ -50,6 +54,9 @@ class ReservationController extends Controller
                 'reservationConfirmationEvents',
             ])
             ->whereHas('versions', fn ($query) => $query->whereHas('acceptance'))
+            ->when($view === 'confirmation', fn ($query) => $query->doesntHave('reservation'))
+            ->when($view === 'confirmed', fn ($query) => $query->whereHas('reservation', fn ($reservation) => $reservation->where('status', ReservationStatus::Confirmed->value)))
+            ->when($view === 'completed', fn ($query) => $query->whereHas('reservation', fn ($reservation) => $reservation->where('status', ReservationStatus::Completed->value)))
             ->orderByDesc('id')
             ->paginate(30)
             ->withQueryString();
@@ -57,6 +64,7 @@ class ReservationController extends Controller
 
         return Inertia::render('admin/reservations/index', [
             'quotations' => $quotes,
+            'view' => $view,
             'canManageCapacity' => $request->user()->can('manageCapacity', Reservation::class),
         ]);
     }

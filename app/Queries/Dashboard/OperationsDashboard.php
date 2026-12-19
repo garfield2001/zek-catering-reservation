@@ -9,7 +9,6 @@ use App\Enums\ReservationRequestStatus;
 use App\Enums\ReservationStatus;
 use App\Models\CancellationRequest;
 use App\Models\Payment;
-use App\Models\PencilBooking;
 use App\Models\Quotation;
 use App\Models\Reservation;
 use App\Models\ReservationRequest;
@@ -24,25 +23,32 @@ class OperationsDashboard
 
         if ($user->can('viewAny', ReservationRequest::class)) {
             $cards[] = [
-                'label' => 'Requests to review',
+                'label' => 'New inquiries',
+                'count' => ReservationRequest::query()
+                    ->where('status', ReservationRequestStatus::Submitted->value)->count(),
+                'href' => '/admin/customer-requests?queue=new_inquiries',
+                'description' => 'New customer requests that need an initial review.',
+                'tone' => 'attention',
+            ];
+            $cards[] = [
+                'label' => 'Needs attention',
                 'count' => ReservationRequest::query()
                     ->whereIn('status', [
-                        ReservationRequestStatus::Submitted->value,
                         ReservationRequestStatus::UnderReview->value,
                         ReservationRequestStatus::NeedsInformation->value,
                     ])->count(),
-                'href' => '/admin/reservation-requests',
-                'description' => 'Customer and internal requests that are still open.',
+                'href' => '/admin/customer-requests?queue=needs_attention',
+                'description' => 'Open customer requests that need review or more information.',
                 'tone' => 'attention',
             ];
         }
 
         if ($user->can('viewAny', Quotation::class)) {
             $cards[] = [
-                'label' => 'Quotation drafts',
+                'label' => 'Quotations in progress',
                 'count' => Quotation::query()->where('status', QuotationStatus::Draft->value)->count(),
-                'href' => '/admin/quotations?status=draft',
-                'description' => 'Drafts that have not been issued to a customer.',
+                'href' => '/admin/customer-requests?queue=quotation_progress',
+                'description' => 'Drafts and issued quotations that still need a next step.',
                 'tone' => 'neutral',
             ];
         }
@@ -51,7 +57,7 @@ class OperationsDashboard
             $cards[] = [
                 'label' => 'Payments to verify',
                 'count' => Payment::query()->where('status', PaymentStatus::PendingVerification->value)->count(),
-                'href' => '/admin/payments',
+                'href' => '/admin/customer-requests?queue=payment_review',
                 'description' => 'Submitted proof and recorded receipts awaiting Administrator review.',
                 'tone' => 'attention',
             ];
@@ -59,12 +65,12 @@ class OperationsDashboard
 
         if ($user->can('viewAny', Reservation::class)) {
             $cards[] = [
-                'label' => 'Accepted quotations to review',
+                'label' => 'Awaiting confirmation',
                 'count' => Quotation::query()
                     ->whereHas('versions.acceptance')
                     ->whereDoesntHave('reservation')
                     ->count(),
-                'href' => '/admin/reservations',
+                'href' => '/admin/customer-requests?queue=confirmation_review',
                 'description' => 'Acceptance does not reserve capacity; review payment readiness and availability.',
                 'tone' => 'attention',
             ];
@@ -79,19 +85,9 @@ class OperationsDashboard
                         CancellationRequestStatus::RefundUnderReview->value,
                         CancellationRequestStatus::RefundApproved->value,
                     ])->count(),
-                'href' => '/admin/cancellations',
+                'href' => '/admin/customer-requests?queue=changes_and_cancellations',
                 'description' => 'Open cases requiring review or an offline refund outcome.',
                 'tone' => 'attention',
-            ];
-        }
-
-        if ($user->can('viewAny', PencilBooking::class)) {
-            $cards[] = [
-                'label' => 'Active pencil bookings',
-                'count' => PencilBooking::query()->where('status', 'active')->count(),
-                'href' => '/admin/pencil-bookings',
-                'description' => 'Non-binding prospects and follow-ups. They never hold capacity.',
-                'tone' => 'neutral',
             ];
         }
 

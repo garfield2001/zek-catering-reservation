@@ -148,7 +148,7 @@ Phase 3 implements **draft-only administrator configuration and price previews**
 - A normal Add-on Package inherits the service presentation and saves without a package-wide food portion. **Advanced Package Settings** is collapsed until a Default Food Portion is intentionally configured; a saved configuration remains discoverable and survives reopening.
 - Food Options remains one collapsed configuration surface per Food Item. Fixed portions, size choices, surcharges and presentation exceptions retain their established mutually compatible validation and never convert packaging into food weight.
 - A Measurement Unit created or changed through either quick creation or Manage Measurement Units persists, updates relevant active selectors without a full reload, and preserves unsaved Service/Package input. Referenced-unit and inactive-unit safeguards remain server-enforced.
-- On an isolated local/test schema with the explicit test flag, the normal `DatabaseSeeder` creates roles, permissions, the primary service, `Admin Tester`, 11 categories, 42 Food Items and four published Main Catering packages in order. Reruns do not duplicate fixtures or overwrite the known account password or ordinary fixture edits. Normal non-local/test seeding does not create known credentials or commercial fixtures.
+- On an isolated local schema, the normal `DatabaseSeeder` creates roles, permissions, the primary service, `Admin Tester`, `Staff Tester`, 11 categories, 42 Food Items and four published Main Catering packages in order. Reruns do not duplicate fixtures or overwrite the known account password or ordinary fixture edits. Testing, staging and production plain seeding remains foundation-only and does not create known credentials or commercial fixtures.
 
 ### Phase 5.1 catalog experience acceptance (2026-10-21)
 
@@ -292,6 +292,34 @@ Phase 3 implements **draft-only administrator configuration and price previews**
   idempotency, safe suppression, accepted/failed attempts, PostgreSQL history
   guards, and the existing business-outcome boundaries. Automated tests never
   send external customer email/SMS.
+
+### Priority 6 operations-first Administration UX (2026-12-19)
+
+- The internal navigation is grouped as Dashboard, Customer Requests, Event
+  Calendar, Finance, Catalog & Pricing, and Administration. Existing route
+  names, permission codes and backend policies remain the authority; a hidden
+  link never grants or revokes access.
+- Customer Requests is a presentation workspace over existing records, not a
+  new combined lifecycle. It shows only the queues and record kinds the
+  current account can view. Mixed change/cancellation and historical queues
+  never leak the other model's data to a limited Staff account.
+- The workspace distinguishes non-binding Pencil Bookings, inquiry review,
+  Draft/Issued quotation progress, payment verification, accepted cases
+  awaiting capacity review, confirmed events, and completed/closed history.
+  It repeats that only Administrator confirmation consumes capacity.
+- Finance presents Pending Verification records before immutable financial
+  history. Recording offline payment stays subject to its existing backend
+  verification/authorization behavior and never confirms an event.
+- Event Calendar separates Awaiting Confirmation, Confirmed Events and
+  Completed Events. Completed history does not imply capacity release; final
+  cancellation behavior remains governed by its existing workflow.
+- Add-on Service screens explain their controlled selling behavior without
+  using editable display names as behavior selectors. Business Policies and
+  Team & Access explain historical snapshots and Administrator/Staff access
+  distinctions without changing rules.
+- Queue selectors, navigation groups and event data remain usable at narrow
+  widths with local scrolling where necessary, accessible names/current state,
+  and server-authorized actions only.
 
 ### Historical quotation-terms record (2026-11-03, superseded by the 2026-11-04 correction)
 

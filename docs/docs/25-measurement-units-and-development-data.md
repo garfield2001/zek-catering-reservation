@@ -16,10 +16,12 @@ Only users authorized to view the catalog can obtain the unit list. Only users w
 
 ## Development fixtures
 
-`DatabaseSeeder` is the shared foundation only: roles, permissions, the primary service, and the current Business Policy default. It deliberately never creates development accounts, Food Catalog fixtures, or packages. After preparing a disposable local or testing database, choose the smallest explicit profile:
+`FoundationSeeder` provides the shared roles, permissions, primary service, and current Business Policy default. On a disposable `local` database, `DatabaseSeeder` composes that foundation with the complete demo profile. Use an explicit class when a smaller local profile is needed; automated testing, staging and production keep plain `DatabaseSeeder` foundation-only:
 
 ```powershell
 php artisan migrate:fresh
+php artisan db:seed
+# or a smaller local profile:
 php artisan db:seed --class=DevelopmentAdministratorSeeder
 # or:
 php artisan db:seed --class=DevelopmentAdministratorAndStaffSeeder
@@ -42,7 +44,7 @@ The seeded initial `BusinessPolicy` converts only the untouched migration placeh
 
 The fixtures use stable technical codes for categories and Food Items, and immutable UUID creation tokens for packages. Rerunning the seeders finds records by those identities, does not duplicate them, and does not overwrite Administrator edits to an identified fixture. The local Administrator seeder never resets the known account password or changes an existing account's access; a conflicting inactive/non-Administrator account produces a clear error. A collision on an owned food/category code fails rather than changing an unrelated record. The seeders do not delete, deactivate, reprice, or otherwise modify unrelated or published commercial records.
 
-The explicit profiles are permitted only in `local` and `testing` environments. They refuse production and staging rather than relying on an opt-in environment setting. A plain `php artisan db:seed` remains suitable for the foundation in any environment but never provisions a known account. Use the secure `app:create-admin` command for first-Administrator provisioning outside local development.
+The explicit profiles are permitted only in `local` and `testing` environments. They refuse production and staging rather than relying on an opt-in environment setting. Plain `php artisan db:seed` provisions the complete demo profile only in `local`; it remains foundation-only everywhere else. Use the secure `app:create-admin` command for first-Administrator provisioning outside local development.
 
 No database migration or ERD change is required: this increment is presentation and development-data work over the existing schema.
 

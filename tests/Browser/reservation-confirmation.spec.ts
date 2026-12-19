@@ -24,7 +24,7 @@ test("Administrator can open an accepted quotation's reservation confirmation re
     await login(page, run, password);
     await page
         .getByRole("navigation", { name: "Administration", exact: true })
-        .getByRole("link", { name: "Reservations", exact: true })
+        .getByRole("link", { name: "Event Calendar", exact: true })
         .click();
     await expect(
         page.getByRole("link", { name: "Review confirmation", exact: true }),

@@ -23,18 +23,42 @@ type QueueRow = {
 
 export default function ReservationsIndex({
     quotations,
+    view,
     canManageCapacity,
 }: {
     quotations: {
         data: QueueRow[];
         links: Array<{ url: string | null; label: string; active: boolean }>;
     };
+    view: "confirmation" | "confirmed" | "completed";
     canManageCapacity: boolean;
 }) {
+    const views = [
+        {
+            value: "confirmation",
+            label: "Awaiting confirmation",
+            description:
+                "Accepted quotations still need an Administrator capacity and payment review.",
+        },
+        {
+            value: "confirmed",
+            label: "Confirmed events",
+            description:
+                "Capacity is committed for these events until a finalized cancellation releases it.",
+        },
+        {
+            value: "completed",
+            label: "Completed events",
+            description:
+                "Completed events retain their operational and financial history.",
+        },
+    ] as const;
+    const activeView = views.find((item) => item.value === view) ?? views[0];
+
     return (
         <AdminLayout
-            title="Reservation confirmation"
-            description="Review accepted quotations, verified reservation-payment readiness, and daily capacity before an Administrator confirms an event. Nothing in this queue holds capacity until confirmation."
+            title="Events & capacity"
+            description="Review accepted quotations, confirmed events, and historical completions without confusing an inquiry, quotation, or payment with a capacity commitment."
             section="reservations"
         >
             <div className="mb-5 flex flex-wrap gap-3">
@@ -53,13 +77,48 @@ export default function ReservationsIndex({
                     View Business Policies
                 </Link>
             </div>
-            <div className="overflow-hidden rounded-2xl border bg-white">
-                <table className="w-full text-left text-sm">
+            <nav aria-label="Event views" className="mb-5 overflow-x-auto pb-1">
+                <div className="flex min-w-max gap-2">
+                    {views.map((item) => (
+                        <Link
+                            key={item.value}
+                            href={
+                                item.value === "confirmation"
+                                    ? "/admin/reservations"
+                                    : `/admin/reservations?view=${item.value}`
+                            }
+                            aria-current={
+                                item.value === view ? "page" : undefined
+                            }
+                            className={`rounded-xl border px-4 py-3 text-left ${item.value === view ? "border-emerald-700 bg-emerald-800 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}
+                        >
+                            <span className="block text-sm font-semibold">
+                                {item.label}
+                            </span>
+                            <span
+                                className={`mt-1 block max-w-64 whitespace-normal text-xs ${item.value === view ? "text-emerald-100" : "text-slate-500"}`}
+                            >
+                                {item.description}
+                            </span>
+                        </Link>
+                    ))}
+                </div>
+            </nav>
+            <div className="mb-4">
+                <h2 className="text-xl font-semibold text-slate-950">
+                    {activeView.label}
+                </h2>
+                <p className="mt-1 text-sm text-slate-600">
+                    {activeView.description}
+                </p>
+            </div>
+            <div className="overflow-x-auto rounded-2xl border bg-white">
+                <table className="min-w-[680px] w-full text-left text-sm">
                     <thead className="bg-slate-50 text-slate-600">
                         <tr>
                             <th className="p-4">Quotation</th>
                             <th className="p-4">Event</th>
-                            <th className="p-4">Confirmation status</th>
+                            <th className="p-4">Event status</th>
                             <th className="p-4">
                                 <span className="sr-only">Review</span>
                             </th>
@@ -95,7 +154,9 @@ export default function ReservationsIndex({
                                         href={`/admin/reservations/quotations/${quotation.id}`}
                                         className="font-semibold text-emerald-800 underline"
                                     >
-                                        Review confirmation
+                                        {view === "confirmation"
+                                            ? "Review confirmation"
+                                            : "View event"}
                                     </Link>
                                 </td>
                             </tr>
@@ -104,8 +165,9 @@ export default function ReservationsIndex({
                 </table>
                 {quotations.data.length === 0 && (
                     <p className="p-8 text-center text-sm text-slate-600">
-                        No accepted quotation cases are ready for reservation
-                        review.
+                        {view === "confirmation"
+                            ? "No accepted quotation cases are waiting for reservation review."
+                            : `No ${activeView.label.toLowerCase()} are available.`}
                     </p>
                 )}
             </div>

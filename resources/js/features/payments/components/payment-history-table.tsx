@@ -14,11 +14,13 @@ export function PaymentHistoryTable({
     acceptedVersions,
     canVerify,
     canViewQuotations,
+    emptyMessage = "No payment submissions or offline payment records have been recorded.",
 }: {
     payments: PaymentListItem[];
     acceptedVersions: AcceptedQuotationVersion[];
     canVerify: boolean;
     canViewQuotations: boolean;
+    emptyMessage?: string;
 }) {
     return (
         <div className="overflow-x-auto rounded-xl border bg-white">
@@ -123,10 +125,7 @@ export function PaymentHistoryTable({
                 </tbody>
             </table>
             {payments.length === 0 && (
-                <p className="p-6 text-sm text-stone-600">
-                    No payment submissions or offline payment records have been
-                    recorded.
-                </p>
+                <p className="p-6 text-sm text-stone-600">{emptyMessage}</p>
             )}
         </div>
     );

@@ -1,9 +1,10 @@
 import { Link } from "@inertiajs/react";
-import { useLiveFilters } from "../../../features/catalog/use-live-filters";
-import AdminLayout from "../../../layouts/admin-layout";
+import { PaginationControls } from "../../../components/ui/pagination";
 import { serviceBehaviors } from "../../../features/catalog/service-behaviors";
 import type { Collection } from "../../../features/catalog/types";
-import { PaginationControls } from "../../../components/ui/pagination";
+import { useLiveFilters } from "../../../features/catalog/use-live-filters";
+import AdminLayout from "../../../layouts/admin-layout";
+
 export default function ServicesIndex({
     services,
     canManage,
@@ -23,10 +24,11 @@ export default function ServicesIndex({
         q: filters.q ?? "",
         archived: filters.archived ? "1" : "0",
     });
+
     return (
         <AdminLayout
             title="Add-on Services"
-            description="Build optional catering services with their own foods, packages and ordering rules."
+            description="Build optional catering services with their own foods, packages and ordering rules. Each service describes what a customer can configure before you create its packages."
             section="services"
         >
             {canManage && (
@@ -86,46 +88,7 @@ export default function ServicesIndex({
             </div>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),24rem))] gap-4">
                 {services.data.map((service) => (
-                    <article
-                        className="rounded-2xl border bg-white p-6"
-                        key={service.id}
-                    >
-                        <h2 className="text-lg font-semibold">
-                            {service.name}
-                        </h2>
-                        <p className="mt-1 text-sm text-slate-600">
-                            {
-                                serviceBehaviors.find(
-                                    (b) => b.value === service.behavior_type,
-                                )?.label
-                            }{" "}
-                            ·{" "}
-                            {service.archived_at
-                                ? "Archived"
-                                : service.active
-                                  ? "Enabled"
-                                  : "Disabled"}
-                        </p>
-                        <p className="mt-3 text-sm text-slate-600">
-                            {service.description}
-                        </p>
-                        {service.products_count !== undefined && (
-                            <p className="mt-3 text-xs font-medium text-slate-500">
-                                {service.behavior_type === "direct_sale"
-                                    ? (service.listings_count ?? 0)
-                                    : service.products_count}{" "}
-                                {service.behavior_type === "direct_sale"
-                                    ? "items"
-                                    : "packages"}
-                            </p>
-                        )}
-                        <Link
-                            href={`/admin/add-on-services/${service.id}`}
-                            className="mt-4 inline-block text-sm font-semibold text-emerald-800 underline"
-                        >
-                            Open Service
-                        </Link>
-                    </article>
+                    <ServiceCard key={service.id} service={service} />
                 ))}
             </div>
             {!services.data.length && (
@@ -136,5 +99,49 @@ export default function ServicesIndex({
             )}
             <PaginationControls {...services} />
         </AdminLayout>
+    );
+}
+
+function ServiceCard({ service }: { service: Collection }) {
+    const behavior = serviceBehaviors.find(
+        (item) => item.value === service.behavior_type,
+    );
+    const availability = service.archived_at
+        ? "Archived"
+        : service.active
+          ? "Enabled"
+          : "Disabled";
+
+    return (
+        <article className="rounded-2xl border bg-white p-6">
+            <h2 className="text-lg font-semibold">{service.name}</h2>
+            <p className="mt-1 text-sm text-slate-600">
+                {behavior?.label ?? "Add-on service"} · {availability}
+            </p>
+            {service.description && (
+                <p className="mt-3 text-sm text-slate-600">
+                    {service.description}
+                </p>
+            )}
+            <p className="mt-3 rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">
+                {behavior?.detail}
+            </p>
+            {service.products_count !== undefined && (
+                <p className="mt-3 text-xs font-medium text-slate-500">
+                    {service.behavior_type === "direct_sale"
+                        ? (service.listings_count ?? 0)
+                        : service.products_count}{" "}
+                    {service.behavior_type === "direct_sale"
+                        ? "items"
+                        : "packages"}
+                </p>
+            )}
+            <Link
+                href={`/admin/add-on-services/${service.id}`}
+                className="mt-4 inline-block text-sm font-semibold text-emerald-800 underline"
+            >
+                Open Service
+            </Link>
+        </article>
     );
 }

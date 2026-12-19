@@ -21,11 +21,12 @@ The owner's development database is `zek_reservation`; never refresh or migrate 
 1. Run `composer install` and `npm ci`.
 2. Copy `.env.example` to `.env`. Set DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME and DB_PASSWORD for your own PostgreSQL database. No credentials are committed.
 3. Run `php artisan key:generate`.
-4. For a fresh **local** database, run `php artisan migrate:fresh`, then choose one explicit development profile below. Plain `php artisan db:seed` creates only the shared foundation: roles, permissions, the primary Catering service, and the untouched 20% reservation-payment policy. It never creates known accounts, catalog fixtures, or packages. Do not run either command against the owner's existing development database without separate authorization; see the transition decision below.
+4. For a fresh **local** database, run `php artisan migrate:fresh`, then run `php artisan db:seed`. Plain seeding now creates the shared foundation plus the complete local demo profile: known Administrator and Staff accounts, Food Catalog fixtures, and published Packages A-D. Use an explicit class only when you want a smaller local profile. Do not run either command against the owner's existing development database without separate authorization; see the transition decision below.
 
    | Need | Command |
    | --- | --- |
-   | Foundation plus Administrator | `php artisan db:seed --class=DevelopmentAdministratorSeeder` |
+   | Full local demo profile (default) | `php artisan db:seed` |
+   | Foundation plus Administrator only | `php artisan db:seed --class=DevelopmentAdministratorSeeder` |
    | Foundation plus Administrator and least-privileged Staff | `php artisan db:seed --class=DevelopmentAdministratorAndStaffSeeder` |
    | Administrator, Staff, Food Catalog fixtures, and published Packages A–D | `php artisan db:seed --class=DevelopmentAdministratorStaffAndPackagesSeeder` |
 
